@@ -1,0 +1,912 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Régime Transitoire</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout : une armoire électrique. Un rail de six disjoncteurs (les niveaux), un banc d'essai dessous, et un écran de mesure pour jouer. */
+:root{
+  --bg:#e2e5e1; --panel:#f5f6f3; --ink:#1b2321; --muted:#57635f; --line:#bfc6c1;
+  --accent:#1657c4; --on-accent:#ffffff; --hazard:#f2b900; --on-hazard:#1a1a12;
+  --ok:#17834a; --bad:#c4301d; --ok-soft:#d8efe1; --bad-soft:#f7ddd8; --warn-soft:#fbefc4;
+  --display:"Chakra Petch","Trebuchet MS",sans-serif;
+  --body:"IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#151a1b; --panel:#20272a; --ink:#e8ecea; --muted:#9ba7a3; --line:#3a4447;
+  --accent:#73a9ff; --on-accent:#0b1524; --hazard:#ffcc33; --on-hazard:#1a1a12;
+  --ok:#4fc986; --bad:#ff7460; --ok-soft:#173326; --bad-soft:#3c1d19; --warn-soft:#3a3216; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#151a1b; --panel:#20272a; --ink:#e8ecea; --muted:#9ba7a3; --line:#3a4447;
+  --accent:#73a9ff; --on-accent:#0b1524; --hazard:#ffcc33; --on-hazard:#1a1a12;
+  --ok:#4fc986; --bad:#ff7460; --ok-soft:#173326; --bad-soft:#3c1d19; --warn-soft:#3a3216; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+#bgfx{position:fixed;inset:0;width:100%;height:100%;aspect-ratio:auto;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:24px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.15}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);letter-spacing:.01em;text-transform:uppercase}
+h2{font-size:1.25rem;text-transform:uppercase;letter-spacing:.04em}
+p{margin:0}
+.m,.opt span,.read b{font-family:var(--mono)}
+.m{white-space:nowrap;font-weight:600}
+sup{font-size:.72em;line-height:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* En-tête */
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.top small{display:block;font-family:var(--mono);color:var(--muted);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+.tally{display:flex;gap:16px;align-items:center;font-family:var(--mono);font-size:.9rem}
+.tally b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.ghost{background:none;border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.85rem}
+.stripe{height:10px;border-radius:2px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 12px,var(--on-hazard) 12px 24px)}
+
+/* Rail de disjoncteurs */
+.rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px;background:var(--panel);border:1px solid var(--line);border-top:6px solid var(--muted);border-radius:4px}
+.brk{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 8px;background:var(--bg);border:1px solid var(--line);border-radius:3px;text-align:center;min-width:0}
+.brk:hover:not(:disabled){border-color:var(--accent)}
+.brk:disabled{cursor:not-allowed;opacity:.5}
+.brk .tag{font-family:var(--mono);font-size:.8rem;background:var(--hazard);color:var(--on-hazard);padding:0 8px;border-radius:2px;font-weight:600}
+.lever{width:30px;height:54px;border-radius:3px;background:var(--panel);border:1px solid var(--line);position:relative}
+.lever::after{content:"";position:absolute;left:4px;right:4px;height:22px;bottom:4px;border-radius:2px;background:var(--muted);transition:bottom .25s,background .25s}
+.brk.on .lever::after{bottom:26px;background:var(--ok)}
+.brk svg{width:100%;max-width:170px;height:auto;display:block}
+.gax{stroke:var(--muted);stroke-width:1;fill:none}
+.gdash{stroke:var(--hazard);stroke-width:1.4;stroke-dasharray:3 3;fill:none}
+.gzone{fill:var(--bad);opacity:.16}
+.gdot{fill:var(--hazard)}
+.gtxt{fill:var(--muted);font:600 8px var(--mono)}
+.gcurve{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:gdraw 7s ease-in-out infinite}
+.gcurve.b{opacity:.55}.gcurve.c{opacity:.3}
+.brk.on .gcurve{stroke:var(--ok)}
+.brk:disabled .gcurve{animation:none;stroke:var(--muted)}
+@keyframes gdraw{0%{stroke-dashoffset:1}30%,100%{stroke-dashoffset:0}}
+.brk .fx{font-family:var(--mono);font-size:.8rem;font-weight:600;color:var(--accent);overflow-wrap:anywhere}
+.brk:disabled .fx{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.gcurve{animation:none}}
+.brk strong{font-family:var(--display);font-size:.98rem;line-height:1.2}
+.brk em{font-style:normal;font-size:.78rem;color:var(--muted)}
+.stars{font-size:1rem;letter-spacing:2px;color:var(--hazard)}
+.stars i{font-style:normal;color:var(--line)}
+
+/* Banc d'essai */
+.bench{display:flex;flex-direction:column;gap:12px}
+.bench p{color:var(--muted);max-width:65ch}
+.scope{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/8}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.ctrl label{font-family:var(--mono);font-weight:600}
+.ctrl input[type=range]{flex:1 1 200px;min-width:0;accent-color:var(--accent)}
+.read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.9rem;color:var(--muted)}
+.read b{color:var(--ink)}
+
+/* Écran de jeu */
+.hud{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:.9rem}
+.fuses{display:flex;gap:6px;align-items:center}
+.fuse{width:34px;height:14px;border-radius:7px;border:2px solid var(--muted);background:linear-gradient(90deg,var(--muted) 0 22%,var(--panel) 22% 78%,var(--muted) 78%)}
+.fuse.out{border-color:var(--bad);background:var(--bad-soft);opacity:.7}
+.combo{padding:1px 8px;border-radius:2px;background:var(--hazard);color:var(--on-hazard);font-weight:600}
+.tbar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.tbar div{height:100%;width:100%;background:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:20px;display:flex;flex-direction:column;gap:16px}
+#qtext{font-size:1.15rem;font-weight:500;line-height:1.6}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;padding:12px 14px;background:var(--bg);border:2px solid var(--line);border-radius:4px;min-width:0}
+.opt span{min-width:0;overflow-wrap:anywhere;font-size:1rem}
+.opt kbd{font-family:var(--mono);font-size:.8rem;border:1px solid var(--line);border-radius:3px;padding:0 6px;color:var(--muted)}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt:disabled{cursor:default}
+.opt.good{border-color:var(--ok);background:var(--ok-soft)}
+.opt.bad{border-color:var(--bad);background:var(--bad-soft)}
+.fb{padding:12px 14px;border-radius:4px;border-left:0;line-height:1.6}
+.fb.ok{background:var(--ok-soft)} .fb.ko{background:var(--bad-soft)} .fb.warn,.hint{background:var(--warn-soft)}
+.hint{padding:10px 14px;border-radius:4px;font-family:var(--mono);font-size:.92rem}
+.more{align-self:flex-start;font-weight:600;border-color:var(--accent);color:var(--accent);padding:8px 14px}
+.full{margin:0;padding:14px 16px 14px 40px;background:var(--bg);border:1px solid var(--line);border-radius:4px;display:flex;flex-direction:column;gap:8px;line-height:1.6}
+.full li{overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.go{background:var(--accent);color:var(--on-accent);border:0;border-radius:4px;padding:11px 20px;font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.end{align-items:center;text-align:center;padding-block:32px}
+.end .stars{font-size:2.6rem}
+.end .big{font-family:var(--display);font-size:2.2rem;font-variant-numeric:tabular-nums}
+@media (max-width:480px){.rail{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Atelier de révision */
+.tool{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;background:var(--bg);border:1px solid var(--line);border-radius:3px;text-align:left;min-width:0}
+.tool:hover:not(:disabled){border-color:var(--accent)}
+.tool:disabled{cursor:not-allowed;opacity:.6}
+.tool .tag{font-family:var(--mono);font-size:.8rem;background:var(--hazard);color:var(--on-hazard);padding:0 8px;border-radius:2px;font-weight:600}
+.tool .num{font-family:var(--mono);color:var(--muted);font-size:.82rem}
+.tool .num b{font-size:1.6rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.tool strong{font-family:var(--display);font-size:1.05rem}
+.tool em{font-style:normal;font-size:.85rem;color:var(--muted);line-height:1.45}
+#cards,#memo{display:flex;flex-direction:column;gap:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:.88rem}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.mast{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:.85rem;color:var(--muted)}
+.mast .bar{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.mast .bar div{height:100%;width:0;background:var(--ok);transition:width .3s}
+.flip{perspective:1400px;cursor:pointer;border-radius:6px}
+.flip:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.card3d{display:grid;transition:transform .5s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
+.flip.flipped .card3d{transform:rotateY(180deg)}
+.flip.instant .card3d{transition:none}
+.face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px 22px 18px;min-height:250px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.face.front{border-top:6px solid var(--accent)}
+.face.back{transform:rotateY(180deg);border-top:6px solid var(--hazard)}
+.ftop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.deckTag{font-family:var(--mono);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.cq{flex:1;display:flex;align-items:center;font-size:1.35rem;font-weight:500;line-height:1.5;overflow-wrap:anywhere}
+.ca{font-size:1.3rem;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.cn{color:var(--muted);line-height:1.6}
+.face small{color:var(--muted);font-family:var(--mono);font-size:.78rem}
+.pips{display:flex;gap:4px;align-items:center}
+.pip{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--muted)}
+.pip.on{background:var(--ok);border-color:var(--ok)}
+.row kbd{font-family:var(--mono);font-size:.75rem;opacity:.7;margin-left:6px}
+.toggle{display:flex;gap:8px;align-items:center;cursor:pointer}
+.ctrl label.toggle{font-family:var(--body)}
+.toggle input{width:18px;height:18px;accent-color:var(--accent)}
+.memo{display:flex;flex-direction:column;gap:16px}
+.msec h3{font-size:1.05rem;text-transform:uppercase;letter-spacing:.04em}
+.mlist{display:flex;flex-direction:column}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:4px 16px;align-items:center;padding-block:8px;border-top:1px solid var(--line)}
+.mrow:first-child{border-top:0}
+.mrow>span{color:var(--muted)}
+.fml{font:600 1rem/1.5 var(--mono);text-align:left;background:none;border:0;padding:4px 8px;border-radius:3px;overflow-wrap:anywhere;cursor:default;color:var(--ink)}
+.memo.masked .fml{cursor:pointer}
+.memo.masked .fml:not(.shown){color:transparent;background:repeating-linear-gradient(-45deg,var(--line) 0 6px,transparent 6px 12px)}
+.memo.masked .fml.shown{background:var(--ok-soft)}
+.memoHint{color:var(--muted)}
+@media (max-width:560px){.mrow{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:480px){.rail.tools{grid-template-columns:minmax(0,1fr)}}
+.qcol,.acol{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+/* Téléphone à l'horizontale : en-tête compact, écrans en deux colonnes pour tout voir sans défiler */
+@media (orientation:landscape) and (max-height:540px){
+  .wrap{gap:12px;padding-block:8px 24px}
+  .top small{display:none}
+  h1{font-size:1.35rem}
+  .tally{gap:10px;font-size:.82rem}
+  .ghost{padding:4px 8px}
+  .stripe{height:6px}
+  h2{font-size:1.05rem}
+  body[data-view="play"] .top,body[data-view="play"] .stripe,
+  body[data-view="cards"] .top,body[data-view="cards"] .stripe,
+  body[data-view="end"] .stripe{display:none}
+
+  /* Partie : question (ou graphe) à gauche, réponses à droite */
+  .hud{font-size:.8rem;gap:6px 12px}
+  .fuse{width:26px;height:11px}
+  .qcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px 18px;align-items:start;padding:12px 14px}
+  .qcol,.acol{gap:10px}
+  .qcard .qcol{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px)}
+  #qtext{font-size:1rem;line-height:1.5}
+  .opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .opt{padding:8px 10px;gap:8px}
+  .opt span{font-size:.92rem}
+  .opt kbd{display:none}
+  .fb{padding:8px 10px;font-size:.92rem;line-height:1.45}
+  .hint{padding:8px 10px;font-size:.85rem}
+  .more{padding:6px 10px}
+  .full{padding:10px 12px 10px 32px;font-size:.9rem;gap:6px}
+  .go{padding:8px 14px}
+  .acol .ctrl{gap:8px 12px}
+  .scope{padding:6px}
+  .read{font-size:.8rem;gap:2px 12px}
+
+  /* Flashcards : la carte à gauche, les commandes à droite */
+  #cards{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px 18px;align-items:start;
+    grid-template-areas:"flip hud" "flip decks" "flip mast" "flip rate" "flip foot";grid-template-rows:auto auto auto auto 1fr}
+  #cards>.hud{grid-area:hud} #decks{grid-area:decks} #cards>.mast{grid-area:mast} #flip{grid-area:flip} #rateRow{grid-area:rate} #cards>.row:last-child{grid-area:foot}
+  .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+  .chip{flex:none;padding:4px 10px;font-size:.8rem}
+  .face{min-height:min(260px,calc(100vh - 40px));padding:14px 16px;gap:10px}
+  .cq{font-size:1.15rem} .ca{font-size:1.1rem} .cn{font-size:.9rem}
+  #rateRow button{flex:1}
+
+  /* Tableau, aide-mémoire, fin de niveau */
+  .rail{gap:8px;padding:10px}
+  .brk{padding:8px 6px;gap:5px}
+  .brk svg{max-width:130px}
+  .bench{gap:8px}
+  .card{padding:14px}
+  .end{padding-block:16px;gap:10px}
+  .end .stars{font-size:1.8rem}
+  .end .big{font-size:1.6rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<canvas id="bgfx" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <small>BTS Électrotechnique · Équations différentielles</small>
+      <h1>Régime Transitoire</h1>
+    </div>
+    <div class="tally">
+      <span>Score <b id="total">0</b></span>
+      <span class="stars" id="allStars" aria-label="Étoiles"></span>
+      <button class="ghost" id="mute" type="button">Son : oui</button>
+    </div>
+  </header>
+  <div class="stripe" aria-hidden="true"></div>
+
+  <main id="home" style="display:contents">
+    <section class="bench">
+      <h2>Tableau de distribution</h2>
+      <p>Réarme les six disjoncteurs, un chapitre à la fois. Tu as 3 fusibles par niveau : une erreur en grille un. Les bonnes réponses à la suite font monter le combo jusqu'à ×5, et répondre vite rapporte un bonus.</p>
+      <div class="rail" id="rail"></div>
+    </section>
+    <section class="bench">
+      <h2>Atelier de révision</h2>
+      <p>Pour apprendre sans pression : des cartes à retourner, tout le cours en une page avec les formules à cacher, et les questions que tu as ratées à rejouer.</p>
+      <div class="rail tools">
+        <button class="tool" id="goCards" type="button"><span class="tag">Cartes</span><span class="num"><b id="cardsNum">0</b> / <span id="cardsTot">0</span> maîtrisées</span><strong>Flashcards</strong><em>La question d'un côté, la réponse de l'autre. Les cartes que tu rates reviennent plus souvent.</em></button>
+        <button class="tool" id="goMemo" type="button"><span class="tag">Formules</span><span class="num"><b id="memoNum">0</b> formules</span><strong>Aide-mémoire</strong><em>Tout le cours sur une page. Cache les formules pour t'interroger, puis vérifie d'un clic.</em></button>
+        <button class="tool" id="goErr" type="button"><span class="tag">Erreurs</span><span class="num"><b id="errNum">0</b> à revoir</span><strong>Mes erreurs</strong><em id="errInfo"></em></button>
+      </div>
+    </section>
+    <section class="bench">
+      <h2>Banc d'essai : bus continu</h2>
+      <p>Le circuit du boss final, en accès libre. Bouge la résistance et regarde la tension du condensateur : trop faible, elle dépasse 250 V ; trop forte, elle traîne.</p>
+      <div class="scope"><canvas id="labHome"></canvas></div>
+      <div class="ctrl">
+        <label for="homeR">R = <span id="homeRv">12</span> Ω</label>
+        <input type="range" id="homeR" min="6" max="60" step="1" value="12">
+      </div>
+      <div class="read" id="homeRead"></div>
+      <div class="read"><span>L = 0,5 H</span><span>C = 5 mF</span><span>E = 250 V</span><span>u(0) = 100 V</span></div>
+    </section>
+  </main>
+
+  <main id="play" hidden>
+    <div class="hud">
+      <span><b id="lvName"></b> · <span id="qn"></span></span>
+      <span class="fuses" id="fuses" aria-label="Fusibles restants"></span>
+      <span class="combo" id="combo">×1</span>
+      <span><span id="scoreLbl">Score</span> <b id="lvScore">0</b></span>
+    </div>
+    <div class="tbar" aria-hidden="true"><div id="tbar"></div></div>
+    <div class="card qcard">
+      <div class="qcol" id="qcol">
+      <p id="qtext"></p>
+      <div id="labWrap" hidden>
+        <div class="scope"><canvas id="labPlay"></canvas></div>
+        <div class="read" id="playRead" style="margin-top:8px"></div>
+      </div>
+      </div>
+      <div class="acol" id="acol">
+      <div class="ctrl" id="tune" hidden>
+        <label for="tuneR">R = <span id="tuneRv">12</span> Ω</label>
+        <input type="range" id="tuneR" min="6" max="60" step="1" value="12">
+        <button class="go" id="fire" type="button">Enclencher</button>
+      </div>
+      <div class="opts" id="opts"></div>
+      <div class="hint" id="hintBox" hidden></div>
+      <div class="fb" id="fb" role="status" aria-live="polite" hidden></div>
+      <button class="ghost more" id="moreBtn" type="button" aria-expanded="false" aria-controls="fullBox" hidden>+ Explication complète</button>
+      <ol class="full" id="fullBox" hidden></ol>
+      <div class="row">
+        <button class="ghost" id="hintBtn" type="button">Indice (points ÷ 2)</button>
+        <button class="ghost" id="quit" type="button">Retour au tableau</button>
+        <button class="go" id="next" type="button" hidden>Question suivante</button>
+      </div>
+      </div>
+    </div>
+  </main>
+
+  <main id="cards" hidden>
+    <div class="hud"><b>Flashcards</b><span id="cardProg"></span></div>
+    <div class="chips" id="decks" aria-label="Paquets"></div>
+    <div class="mast"><span id="mastTxt"></span><div class="bar"><div id="mastBar"></div></div></div>
+    <div class="flip" id="flip" tabindex="0" role="button" aria-label="Retourner la carte">
+      <div class="card3d">
+        <div class="face front"><div class="ftop"><span class="deckTag" id="cTag"></span><span class="pips" id="cPips"></span></div><div class="cq" id="cFront"></div><small id="cHelp">Clique ou appuie sur Espace pour voir la réponse</small></div>
+        <div class="face back"><div class="ftop"><span class="deckTag">Réponse</span></div><p class="cn" id="cBackQ"></p><div class="ca" id="cBack"></div><p class="cn" id="cNote"></p></div>
+      </div>
+    </div>
+    <div class="row" id="rateRow" hidden>
+      <button class="ghost" id="rateBad" type="button">À revoir <kbd>1</kbd></button>
+      <button class="go" id="rateGood" type="button">Je savais <kbd>2</kbd></button>
+    </div>
+    <div class="row">
+      <button class="ghost" id="cardsBack" type="button">Retour au tableau</button>
+      <button class="go" id="again2" type="button" hidden>Refaire un tour</button>
+      <button class="ghost" id="cardsReset" type="button">Remettre les cartes à zéro</button>
+    </div>
+  </main>
+
+  <main id="memo" hidden>
+    <div class="hud"><b>Aide-mémoire</b><span id="memoCount"></span></div>
+    <div class="ctrl">
+      <label class="toggle" for="hideF"><input type="checkbox" id="hideF"> Mode interro : cacher les formules</label>
+      <button class="ghost" id="revealAll" type="button" hidden>Tout révéler</button>
+      <button class="ghost" id="memoBack" type="button">Retour au tableau</button>
+    </div>
+    <p class="memoHint" id="memoHint" hidden>Récite la formule dans ta tête, puis clique sur la case hachurée pour vérifier.</p>
+    <div class="memo" id="memoBody"></div>
+  </main>
+
+  <main id="end" hidden>
+    <div class="card end">
+      <h2 id="endTitle"></h2>
+      <div class="stars" id="endStars"></div>
+      <div class="big" id="endScore"></div>
+      <p id="endMsg" style="max-width:52ch;color:var(--muted)"></p>
+      <div class="row" style="justify-content:center">
+        <button class="ghost" id="again" type="button">Rejouer ce niveau</button>
+        <button class="ghost" id="toHome" type="button">Tableau</button>
+        <button class="go" id="nextLv" type="button">Niveau suivant</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const F=n=>(Math.round(n*1e4)/1e4).toLocaleString('fr-FR',{maximumFractionDigits:4}).replace('-','−');
+const co=n=>n===1?'':n===-1?'−':F(n);
+const P=s=>String(s).replace(/″/g,"''").replace(/′/g,"'");
+const M=s=>`<span class="m">${s}</span>`;
+const ex=c=>`e<sup>${co(c)}t</sup>`;
+const exd=(r,neg)=>`e<sup>${neg?'−':''}t/${F(r)}</sup>`;
+function poly(terms){let s='';for(const [c,sym] of terms){if(!c)continue;const a=Math.abs(c),b=(a===1&&sym?'':F(a))+sym;s+=s?(c<0?' − ':' + ')+b:(c<0?'−':'')+b}return s||'0'}
+const linE=(p,q,l)=>{const s=poly([[p,'t'],[q,'']]);return (p&&q?`(${s})`:s+'·')+ex(l)};
+const pm=(m)=>`${m<0?'−':'+'} ${F(Math.abs(m))}`;
+const tau=v=>v<1?`${F(v*1000)} ms`:`${F(v)} s`;
+function mk(q,good,bads,why,hint,extra,full){const seen=new Set([good]),w=[];for(const b of bads){if(!seen.has(b)){seen.add(b);w.push(b)}if(w.length===3)break}
+  const opts=shuffle([good,...w]);return Object.assign({q,opts,a:opts.indexOf(good),why,hint,full},extra||{})}
+
+/* ---------- Niveau 1 : dérivées ---------- */
+const G1=[
+()=>{const k=rnd([2,3,5,-3,4]),l=rnd([-50,-20,-5,-2,3,4]);
+  return mk(`Dérive ${M(`f(t) = ${co(k)}${ex(l)}`)}.`,`${co(k*l)}${ex(l)}`,[`${co(k)}${ex(l)}`,`${co(k*l)}t·${ex(l)}`,`${co(-k*l)}${ex(l)}`],
+  `Dériver une exponentielle, c'est la multiplier par le coefficient de t : ${F(k)} × (${F(l)}) = ${F(k*l)}.`,`(k·e<sup>λt</sup>)′ = k·λ·e<sup>λt</sup>`,null,[`Règle : la dérivée de e<sup>λt</sup> est λ·e<sup>λt</sup>. La constante placée devant reste en facteur.`,
+`Ici k = ${F(k)} et λ = ${F(l)} (le coefficient de t dans l'exposant).`,
+`f'(t) = ${F(k)} × (${F(l)}) × ${ex(l)} = ${co(k*l)}${ex(l)}.`,
+`Piège : l'exposant ne change pas. On ne fait jamais baisser l'exposant comme pour t<sup>n</sup>, et aucun t n'apparaît devant.`])},
+()=>{const A=rnd([2,4,6]),l=rnd([10,50,100]);
+  return mk(`Courant dans une bobine : ${M(`i(t) = ${A} − ${A}${ex(-l)}`)}. Que vaut ${M('i′(t)')} ?`,`${F(A*l)}${ex(-l)}`,[`−${F(A*l)}${ex(-l)}`,`${A} − ${F(A*l)}${ex(-l)}`,`${A}${ex(-l)}`],
+  `La constante ${A} disparaît, et −${A} × (−${l}) = +${F(A*l)} : deux signes moins qui se compensent.`,`La dérivée d'une constante vaut 0. Attention au signe : −A × (−λ).`,null,[`On dérive terme à terme : (u + v)' = u' + v'.`,
+`La constante ${A} a une dérivée nulle.`,
+`Pour −${A}${ex(-l)} : on multiplie par le coefficient de t, qui vaut −${l}. Cela donne −${A} × (−${l}) × ${ex(-l)} = +${F(A*l)}${ex(-l)}.`,
+`Donc i'(t) = ${F(A*l)}${ex(-l)}.`,
+`Lecture physique : la dérivée est positive, le courant augmente, mais de moins en moins vite car l'exponentielle s'éteint.`])},
+()=>{const A=rnd([1,2,5]),w=rnd([2,3,100,314]),c=Math.random()<.5;
+  return c?mk(`Dérive ${M(`f(t) = ${co(A)}cos(${w}t)`)}.`,`−${F(A*w)}sin(${w}t)`,[`${F(A*w)}sin(${w}t)`,`−${co(A)}sin(${w}t)`,`−${F(A*w)}cos(${w}t)`],
+    `(cos(ωt))′ = −ω·sin(ωt) : le cosinus devient sinus, on multiplie par ω = ${w}, et un signe moins apparaît.`,`(cos(ωt))′ = −ω·sin(ωt)`,null,[`Règle : (cos(ωt))' = −ω·sin(ωt). C'est une fonction composée : on dérive cos, ce qui donne −sin, puis on multiplie par la dérivée de ωt, qui vaut ω.`,
+`Ici ω = ${w}${A!==1?` et le coefficient ${A} reste en facteur`:''}.`,
+`f'(t) = ${A!==1?A+' × ':''}(−${w}) × sin(${w}t) = −${F(A*w)}sin(${w}t).`,
+`Moyen mnémotechnique : cos → −sin et sin → +cos. Seul le cosinus fait apparaître un signe moins.`])
+   :mk(`Dérive ${M(`f(t) = ${co(A)}sin(${w}t)`)}.`,`${F(A*w)}cos(${w}t)`,[`−${F(A*w)}cos(${w}t)`,`${co(A)}cos(${w}t)`,`${F(A*w)}sin(${w}t)`],
+    `(sin(ωt))′ = ω·cos(ωt) : le sinus devient cosinus, multiplié par ω = ${w}. Pas de signe moins pour le sinus.`,`(sin(ωt))′ = ω·cos(ωt)`,null,[`Règle : (sin(ωt))' = ω·cos(ωt). C'est une fonction composée : on dérive sin, ce qui donne cos, puis on multiplie par la dérivée de ωt, qui vaut ω.`,
+`Ici ω = ${w}${A!==1?` et le coefficient ${A} reste en facteur`:''}.`,
+`f'(t) = ${A!==1?A+' × ':''}${w} × cos(${w}t) = ${F(A*w)}cos(${w}t).`,
+`Moyen mnémotechnique : cos → −sin et sin → +cos. Seul le cosinus fait apparaître un signe moins.`])},
+()=>{const a=rnd([1,2,3]),b=rnd([1,2,4]),l=rnd([-2,-3,-10,2]);
+  return mk(`Dérive le produit ${M(`u(t) = ${linE(a,b,l)}`)}.`,linE(a*l,a+b*l,l),[`${co(a*l)}${ex(l)}`,linE(a*l,b*l,l),`${co(a)}${ex(l)}`,linE(a,b*l,l)],
+  `Produit : u′v + uv′ = ${F(a)}·${ex(l)} + (${poly([[a,'t'],[b,'']])})·(${F(l)})·${ex(l)}, puis on factorise par l'exponentielle.`,`(u·v)′ = u′·v + u·v′ avec u = ${poly([[a,'t'],[b,'']])} et v = ${ex(l)}`,null,[`C'est un produit u × v avec u = ${poly([[a,'t'],[b,'']])} et v = ${ex(l)}.`,
+`Dérivées de chaque facteur : u' = ${F(a)} et v' = ${F(l)}${ex(l)}.`,
+`Formule : (u·v)' = u'·v + u·v' = ${F(a)}·${ex(l)} + (${poly([[a,'t'],[b,'']])})·(${F(l)})·${ex(l)}.`,
+`On factorise par ${ex(l)} : [${F(a)} + (${poly([[a*l,'t'],[b*l,'']])})]·${ex(l)}.`,
+`Résultat : u'(t) = ${linE(a*l,a+b*l,l)}.`,
+`Piège : la dérivée d'un produit n'est pas le produit des dérivées.`])},
+()=>mk(`Dérive ${M('g(t) = t·ln t − t')}.`,'ln t',['ln t + 1','1/t − 1','1 − 1/t'],`Produit : ln t + t × (1/t) = ln t + 1, puis on retire 1 pour le −t. Il reste ln t.`,`(t·ln t)′ = 1·ln t + t·(1/t)`,null,[`On dérive terme à terme g(t) = t·ln t − t.`,
+`t·ln t est un produit u·v avec u = t (u' = 1) et v = ln t (v' = 1/t).`,
+`(t·ln t)' = 1 × ln t + t × (1/t) = ln t + 1.`,
+`La dérivée de −t est −1.`,
+`Au total : g'(t) = ln t + 1 − 1 = ln t. Autrement dit, t·ln t − t est une primitive de ln t.`]),
+];
+G1.push(G1[0],G1[2],G1[3]);
+
+/* ---------- Niveau 2 : homogène 1er ordre ---------- */
+const G2=[
+()=>{const a=rnd([1,2,3,5]),r=rnd([2,3,4,5,6,8]),s=rnd([1,1,-1]),b=a*r*s;const eq=poly([[a,'y′'],[b,'y']])+' = 0';
+  const good=`k·${ex(-r*s)}`;
+  return mk(`Résous ${M(eq)}.`,good,[`k·${ex(r*s)}`,`k·${exd(r,s>0)}`,`k·${exd(r,s<0)}`],
+  `Formule : y = k·e<sup>−(b/a)t</sup> avec a = ${a} et b = ${F(b)}, donc −b/a = ${F(-r*s)}.`,`a·y′ + b·y = 0 → y(t) = k·e<sup>−(b/a)·t</sup>`,null,[`Équation de la forme a·y' + b·y = 0. On repère a = ${a} (devant y') et b = ${F(b)} (devant y, avec son signe).`,
+`Formule du cours : y(t) = k·e<sup>−(b/a)·t</sup>, k ∈ ℝ.`,
+`On calcule −b/a = −(${F(b)}) / ${a} = ${F(-r*s)}.`,
+`Donc y(t) = k·${ex(-r*s)}, k ∈ ℝ.`,
+`Vérification : y' = ${F(-r*s)}·k·${ex(-r*s)}, donc ${co(a)}y' ${pm(b)}y = (${F(-a*r*s)} ${pm(b)})·k·${ex(-r*s)} = 0. ✔`,
+`Pièges : inverser a et b (on obtiendrait t/${r} dans l'exposant), ou oublier le signe moins de la formule.`])},
+()=>{const c=rnd([2,5,-3,-4]);
+  return mk(`Résous ${M(`y′ = ${co(c)}y`)}.`,`k·${ex(c)}`,[`k·${ex(-c)}`,`${ex(c)} + k`,`k·${exd(Math.abs(c),c<0)}`],
+  `On réécrit y′ ${c<0?'+':'−'} ${F(Math.abs(c))}y = 0 : a = 1, b = ${F(-c)}, donc l'exposant vaut ${F(c)}t.`,`Passe tout à gauche : y′ − c·y = 0, puis applique la formule.`,null,[`On met l'équation sous la forme a·y' + b·y = 0 : y' ${pm(-c)}y = 0.`,
+`Donc a = 1 et b = ${F(-c)}.`,
+`−b/a = ${F(c)}, donc y(t) = k·${ex(c)}, k ∈ ℝ.`,
+`À retenir : y' = c·y a toujours pour solutions k·e<sup>ct</sup>. Une fonction proportionnelle à sa dérivée, c'est la signature de l'exponentielle.`])},
+()=>{const a=rnd([1,2,5]),b=rnd([3,6,-1,-4,25]);const eq=poly([[a,'y′'],[b,'y']])+' = 0';
+  return mk(`${M(eq)} : que fait la solution (k ≠ 0) quand t → +∞ ?`,b>0?'Elle tend vers 0 : système stable':'Elle diverge : système instable',[b>0?'Elle diverge : système instable':'Elle tend vers 0 : système stable','Elle oscille indéfiniment','Elle reste constante'],
+  `L'exposant vaut ${F(-b/a)}t : ${b>0?'négatif, l\'exponentielle s\'éteint':'positif, l\'exponentielle explose. Un montage passif ne fait jamais ça'}.`,`Regarde le signe de −b/a dans l'exposant.`,null,[`Les solutions sont y(t) = k·e<sup>${F(-b/a)}t</sup> (formule k·e<sup>−(b/a)t</sup> avec a = ${a} et b = ${F(b)}).`,
+b>0?`Le coefficient de t est négatif : quand t grandit, l'exposant part vers −∞ et l'exponentielle tend vers 0.`:`Le coefficient de t est positif : quand t grandit, l'exposant part vers +∞ et l'exponentielle devient immense.`,
+b>0?`La solution s'éteint : c'est un régime transitoire normal, le système est stable. Sa constante de temps vaut τ = a/b = ${tau(a/b)}.`:`Le système est instable. Un montage passif (R, L, C) ne se comporte jamais ainsi : il faut une source d'énergie mal maîtrisée, comme une boucle de régulation mal réglée.`,
+`Une exponentielle réelle n'oscille jamais : les oscillations n'apparaissent qu'au second ordre, quand Δ < 0.`])},
+()=>{const r=rnd([2,4,10,200]),y0=rnd([3,5,12,-2]);
+  return mk(`Décharge d'un condensateur : ${M(`u′ + ${r}u = 0`)} et ${M(`u(0) = ${F(y0)}`)}. Que vaut ${M('u(t)')} ?`,`${F(y0)}${ex(-r)}`,[`${F(y0)}${ex(r)}`,`${ex(-r)} ${pm(y0)}`,`${F(y0)}${exd(r,true)}`],
+  `u(t) = k·${ex(-r)}, et u(0) = k·e<sup>0</sup> = k = ${F(y0)}.`,`e<sup>0</sup> = 1, donc u(0) = k.`,null,[`Étape 1, solution générale : a = 1 et b = ${r}, donc u(t) = k·${ex(-r)}, k ∈ ℝ.`,
+`Étape 2, condition initiale : u(0) = k·e<sup>0</sup> = k × 1 = k.`,
+`Or u(0) = ${F(y0)}, donc k = ${F(y0)}.`,
+`Résultat : u(t) = ${F(y0)}${ex(-r)}.`,
+`Constante de temps : τ = 1/${r} s = ${tau(1/r)}. La décharge est terminée au bout de 5τ = ${tau(5/r)}.`])},
+()=>mk(`Sans condition initiale, combien de solutions a ${M('y′ + 6y = 0')} ?`,'Une infinité : une par valeur de k',['Une seule','Deux','Aucune'],`C'est une famille de solutions k·e<sup>−6t</sup>. La condition initiale en sélectionne une seule.`,`Pense au « k ∈ ℝ ».`,null,[`Les solutions sont y(t) = k·e<sup>−6t</sup>, et k peut prendre n'importe quelle valeur réelle.`,
+`Chaque valeur de k donne une fonction différente : il y a donc une infinité de solutions. On parle de famille de solutions.`,
+`Physiquement, k dépend de l'état de départ du circuit. C'est la condition initiale, par exemple y(0) = 5, qui sélectionne une seule solution.`,
+`À l'examen, écris toujours « k ∈ ℝ » : sans cette précision, la réponse est incomplète.`]),
+];
+G2.push(G2[0],G2[0],G2[3]);
+
+/* ---------- Niveau 3 : second membre ---------- */
+const pick3=()=>{const b=rnd([2,5,10,0.5,0.05]),m=rnd([4,40,35,-2,105,3]);let y0;do{y0=rnd([0,18,20,1,-4,100])}while(y0===m);return{b,m,y0,c:b*m}};
+const G3=[
+()=>{const a=rnd([1,2,10]),b=rnd([2,4,5,-5,-2]),m=rnd([-3,2,4,7,40]),c=b*m;
+  return mk(`Trouve la solution particulière constante de ${M(poly([[a,'y′'],[b,'y']])+' = '+F(c))}.`,F(m),[F(-m),F(c),F(b),F(c-b),F(m+1)],
+  `Une constante a une dérivée nulle : il reste ${F(b)}·C = ${F(c)}, donc C = ${F(m)}.`,`Si y = C alors y′ = 0. Remplace dans l'équation.`,null,[`On cherche une fonction constante y(t) = C.`,
+`Sa dérivée est nulle : y'(t) = 0.`,
+`On remplace dans l'équation : ${a} × 0 ${pm(b)} × C = ${F(c)}.`,
+`Donc C = ${F(c)} / (${F(b)}) = ${F(m)}.`,
+`Vérification : ${F(b)} × (${F(m)}) = ${F(c)}. ✔ Le coefficient ${a} devant y' ne joue aucun rôle ici, puisque y' = 0.`,
+`Interprétation : quand le système est stable, cette constante est la valeur atteinte en régime permanent.`])},
+()=>{const {b,m,c}=pick3();
+  return mk(`Solution générale de ${M(`y′ + ${F(b)}y = ${F(c)}`)} ?`,`k·${ex(-b)} ${pm(m)}`,[`k·${ex(b)} ${pm(m)}`,`k·${ex(-b)} ${pm(-m)}`,`k·${ex(-b)} ${pm(c)}`,`k·${ex(-b)}`],
+  `Homogène : k·${ex(-b)}. Particulière : ${F(c)} / ${F(b)} = ${F(m)}. On additionne les deux.`,`Générale = homogène + particulière.`,null,[`Étape 1, équation homogène y' + ${F(b)}y = 0 : a = 1 et b = ${F(b)}, donc y₀(t) = k·${ex(-b)}.`,
+`Étape 2, solution particulière constante y = C : y' = 0, donc ${F(b)}·C = ${F(c)} et C = ${F(m)}.`,
+`Étape 3, on additionne : y(t) = k·${ex(-b)} ${pm(m)}, k ∈ ℝ.`,
+`Lecture physique : k·${ex(-b)} est le régime transitoire, qui s'éteint, et ${F(m)} est le régime permanent.`,
+`Piège : prendre ${F(c)} (le second membre) comme solution particulière. Il faut le diviser par le coefficient de y.`])},
+()=>{const {b,m,y0}=pick3();
+  return mk(`${M(`y(t) = k·${ex(-b)} ${pm(m)}`)} et ${M(`y(0) = ${F(y0)}`)}. Que vaut k ?`,F(y0-m),[F(y0+m),F(m-y0),F(y0),F(2*m),F(1)],
+  `y(0) = k ${pm(m)} = ${F(y0)}, donc k = ${F(y0)} − (${F(m)}) = ${F(y0-m)}.`,`En t = 0 l'exponentielle vaut 1.`,null,[`On remplace t par 0 dans la solution générale : y(0) = k·e<sup>0</sup> ${pm(m)}.`,
+`e<sup>0</sup> = 1, donc y(0) = k ${pm(m)}.`,
+`On impose y(0) = ${F(y0)} : k ${pm(m)} = ${F(y0)}.`,
+`Donc k = ${F(y0)} ${pm(-m)} = ${F(y0-m)}.`,
+`Piège : appliquer la condition initiale à l'homogène seule, ce qui donnerait k = ${F(y0)}. Il faut toujours utiliser la solution générale complète.`])},
+()=>{const {b,m,y0,c}=pick3(),K=y0-m;const sol=(K,r,m)=>`${co(K)}${ex(r)} ${pm(m)}`;
+  return mk(`Résous ${M(`y′ + ${F(b)}y = ${F(c)}`)} avec ${M(`y(0) = ${F(y0)}`)}.`,sol(K,-b,m),[sol(-K,-b,m),sol(K,b,m),sol(K,-b,-m)],
+  `Générale : k·${ex(-b)} ${pm(m)}. Puis y(0) = k ${pm(m)} = ${F(y0)} donne k = ${F(K)}.`,`Trois étapes : homogène, particulière ${F(c)}/${F(b)}, puis k avec y(0).`,null,[`Étape 1, homogène : y₀(t) = k·${ex(-b)}.`,
+`Étape 2, particulière constante : ${F(b)}·C = ${F(c)}, donc C = ${F(m)}.`,
+`Étape 3, générale : y(t) = k·${ex(-b)} ${pm(m)}, k ∈ ℝ.`,
+`Étape 4, condition initiale : y(0) = k ${pm(m)} = ${F(y0)}, donc k = ${F(K)}.`,
+`Résultat : y(t) = ${sol(K,-b,m)}.`,
+`Vérification : y(0) = ${F(K)} ${pm(m)} = ${F(y0)} ✔, et quand t → +∞ la solution tend vers ${F(m)}.`])},
+()=>mk(`Pour ${M('y′ + y = sin t')}, quelle forme de solution particulière faut-il essayer ?`,'A·cos t + B·sin t',['A·sin t','A·e<sup>−t</sup>','A·t + B'],`Dériver un sinus donne un cosinus : il faut les deux termes pour pouvoir identifier.`,`Le régime permanent d'une source sinusoïdale est sinusoïdal, à la même pulsation.`,null,[`La solution particulière ressemble au second membre, ici sin t.`,
+`Si on essaie seulement A·sin t : y' + y = A·cos t + A·sin t. Un cos t apparaît et rien ne peut l'annuler, c'est impossible.`,
+`On prend donc y<sub>p</sub> = A·cos t + B·sin t, d'où y<sub>p</sub>' = −A·sin t + B·cos t.`,
+`y<sub>p</sub>' + y<sub>p</sub> = (A + B)·cos t + (B − A)·sin t, qui doit être égal à sin t.`,
+`Identification : A + B = 0 et B − A = 1, donc A = −½ et B = ½.`,
+`y<sub>p</sub>(t) = ½(sin t − cos t) : c'est le régime permanent sinusoïdal (exercice 8).`]),
+()=>mk(`Pour ${M('y′ + y = 3e<sup>−2t</sup>')}, quelle forme de solution particulière essayer ?`,'A·e<sup>−2t</sup>',['A·e<sup>−t</sup>','A (constante)','A·cos 2t + B·sin 2t'],`On reprend la forme du second membre. Ici −2A + A = 3 donne A = −3.`,`La solution particulière ressemble au second membre.`,null,[`Le second membre est 3e<sup>−2t</sup> : on essaie la même forme, y<sub>p</sub> = A·e<sup>−2t</sup>.`,
+`Sa dérivée : y<sub>p</sub>' = −2A·e<sup>−2t</sup>.`,
+`On remplace : −2A·e<sup>−2t</sup> + A·e<sup>−2t</sup> = −A·e<sup>−2t</sup>, qui doit être égal à 3e<sup>−2t</sup>.`,
+`Donc −A = 3, soit A = −3, et y<sub>p</sub>(t) = −3e<sup>−2t</sup>.`,
+`Solution générale : y(t) = k·e<sup>−t</sup> − 3e<sup>−2t</sup>. Avec y(0) = 0 on trouve k = 3 (exercice 11).`]),
+];
+G3.push(G3[1],G3[3],G3[2]);
+
+/* ---------- Niveau 4 : constante de temps ---------- */
+const G4=[
+()=>{const [a,b]=rnd([[0.2,50],[1,0.05],[10,5],[2,8],[0.5,25]]);
+  return mk(`Constante de temps de ${M(poly([[a,'y′'],[b,'y']])+' = E')} ?`,tau(a/b),[tau(b/a),tau(a*b),tau(5*a/b),tau(a/b/2),tau(a/b*10)],
+  `τ = a/b = ${F(a)} / ${F(b)} = ${tau(a/b)}. Forme canonique : τ·y′ + y = K.`,`τ = a / b (coefficient de y′ divisé par celui de y).`,null,[`Forme canonique : τ·y' + y = K. Pour l'obtenir, on divise toute l'équation par le coefficient de y, ici ${F(b)}.`,
+`On obtient (${F(a)} / ${F(b)})·y' + y = E / ${F(b)}.`,
+`Par identification : τ = ${F(a)} / ${F(b)} = ${tau(a/b)}.`,
+`Conséquence : le régime permanent est établi au bout de 5τ = ${tau(5*a/b)}.`,
+`Piège : calculer b/a. C'est le coefficient de t dans l'exponentielle (1/τ), pas la constante de temps.`])},
+()=>{const t=rnd([20,0.004,0.5,1800]);
+  return mk(`Un système a pour constante de temps ${M('τ = '+tau(t))}. Au bout de combien de temps considère-t-on le régime permanent établi ?`,tau(5*t),[tau(t),tau(3*t),tau(10*t)],
+  `En pratique : 5τ, soit 99 % du chemin parcouru. Ici 5 × ${tau(t)} = ${tau(5*t)}.`,`La règle des 5τ.`,null,[`La solution s'écrit y(t) = K + (y(0) − K)·e<sup>−t/τ</sup> : l'écart à la valeur finale est multiplié par e<sup>−t/τ</sup>.`,
+`À t = 5τ, cet écart est multiplié par e<sup>−5</sup> ≈ 0,007 : il reste moins de 1 % du chemin.`,
+`On considère donc le régime permanent établi à 5τ = 5 × ${tau(t)} = ${tau(5*t)}.`,
+`Repères à connaître : 63 % à τ, 95 % à 3τ, 99 % à 5τ.`])},
+()=>mk(`À ${M('t = τ')}, quelle part du chemin vers la valeur finale est parcourue ?`,'63 %',['37 %','50 %','95 %'],`1 − e<sup>−1</sup> ≈ 0,63. Il reste 37 % à parcourir.`,`Calcule 1 − e<sup>−1</sup>.`,null,[`La part du chemin parcouru à l'instant t vaut 1 − e<sup>−t/τ</sup>.`,
+`À t = τ : 1 − e<sup>−1</sup> = 1 − 0,368 ≈ 0,632.`,
+`Soit 63 % du chemin parcouru, et 37 % restant.`,
+`Usage pratique : sur un relevé, τ se lit comme l'instant où la courbe atteint 63 % de sa variation totale.`]),
+()=>mk(`À ${M('t = 3τ')}, quelle part du chemin est parcourue ?`,'95 %',['63 %','75 %','99 %'],`1 − e<sup>−3</sup> ≈ 0,95. Et 99 % à 5τ.`,`63 % à τ, … à 3τ, 99 % à 5τ.`,null,[`Part du chemin parcouru à l'instant t : 1 − e<sup>−t/τ</sup>.`,
+`À t = 3τ : 1 − e<sup>−3</sup> = 1 − 0,050 ≈ 0,95.`,
+`Soit 95 %. On appelle 3τ le temps de réponse à 5 %.`,
+`Tableau à connaître : τ → 63 %, 3τ → 95 %, 5τ → 99 %.`]),
+()=>Math.random()<.5?mk(`Constante de temps d'un circuit RL série ?`,'τ = L / R',['τ = R / L','τ = R·L','τ = 1 / (R·L)'],`L·i′ + R·i = E : a = L, b = R, donc τ = L/R.`,`τ = a/b avec L·i′ + R·i = E.`,null,[`Loi des mailles : u<sub>L</sub> + u<sub>R</sub> = E, avec u<sub>L</sub> = L·i' et u<sub>R</sub> = R·i.`,
+`Équation : L·i' + R·i = E, donc a = L et b = R.`,
+`τ = a/b = L/R.`,
+`Unités : H/Ω = s. Plus L est grande, plus le courant met de temps à s'établir. Plus R est grande, plus c'est rapide.`,
+`Valeur finale du courant : i = E/R (la bobine se comporte comme un fil en régime permanent continu).`])
+  :mk(`Constante de temps d'un circuit RC ?`,'τ = R·C',['τ = 1 / (R·C)','τ = R / C','τ = C / R'],`RC·u′ + u = E est déjà sous forme canonique : τ = RC.`,`Écris RC·u′ + u = E.`,null,[`Loi des mailles : R·i + u = E, avec i = C·u' (courant dans le condensateur).`,
+`Équation : RC·u' + u = E. Elle est déjà sous forme canonique τ·y' + y = K.`,
+`Donc τ = RC.`,
+`Unités : Ω × F = s. Plus R ou C est grand, plus la charge est lente.`,
+`Valeur finale de la tension : u = E (le condensateur chargé ne laisse plus passer de courant).`]),
+()=>{const R=rnd([1,5,10]),C=rnd([1,10,100]);
+  return mk(`Circuit RC avec ${M(`R = ${R} kΩ`)} et ${M(`C = ${C} µF`)}. Que vaut τ ?`,`${F(R*C)} ms`,[`${F(R*C)} s`,`${F(R*C)} µs`,`${F(R+C)} ms`],
+  `τ = RC = ${R}×10<sup>3</sup> × ${C}×10<sup>−6</sup> s = ${F(R*C)} ms. Astuce : kΩ × µF = ms.`,`Convertis : 1 kΩ = 10<sup>3</sup> Ω, 1 µF = 10<sup>−6</sup> F.`,null,[`Formule : τ = R·C, avec R en ohms et C en farads.`,
+`Conversions : R = ${R} kΩ = ${R}×10<sup>3</sup> Ω et C = ${C} µF = ${C}×10<sup>−6</sup> F.`,
+`τ = ${R}×10<sup>3</sup> × ${C}×10<sup>−6</sup> = ${F(R*C)}×10<sup>−3</sup> s = ${F(R*C)} ms.`,
+`Astuce : kΩ × µF donne directement des millisecondes.`,
+`Régime permanent établi au bout de 5τ = ${tau(5*R*C/1000)}.`])},
+()=>mk(`Échauffement d'un moteur : ${M('θ′ + θ/1800 = 105/1800')}. Quelle est la température finale ?`,'105 °C',['1800 °C','20 °C','0,058 °C'],`En régime permanent θ′ = 0, donc θ/1800 = 105/1800 : θ = 105 °C. Et τ = 1800 s.`,`En régime permanent, la dérivée est nulle.`,null,[`En régime permanent, la température ne varie plus : θ' = 0.`,
+`L'équation devient θ/1800 = 105/1800, donc θ = 105 °C.`,
+`On reconnaît la forme θ' + θ/τ = θ<sub>f</sub>/τ, avec τ = 1800 s (30 min) et θ<sub>f</sub> = 105 °C.`,
+`Solution complète avec θ(0) = 20 : θ(t) = 105 − 85·e<sup>−t/1800</sup> (exercice 10).`,
+`Le moteur atteint sa température finale au bout de 5τ = 9 000 s, soit 2 h 30.`]),
+()=>mk(`Régime libre : au bout de combien de temps la grandeur est-elle retombée à 1 % de sa valeur initiale ?`,'τ·ln 100 ≈ 4,6τ',['τ','2τ','100τ'],`e<sup>−t/τ</sup> = 0,01 donne t = τ·ln 100 ≈ 4,6τ : c'est l'origine de la règle des 5τ.`,`Résous e<sup>−t/τ</sup> = 0,01 avec le logarithme.`,null,[`Régime libre : y(t) = y(0)·e<sup>−t/τ</sup>.`,
+`On cherche t tel que e<sup>−t/τ</sup> = 0,01.`,
+`On prend le logarithme des deux côtés : −t/τ = ln(0,01) = −ln 100.`,
+`Donc t = τ·ln 100 ≈ 4,6τ.`,
+`C'est pour cela qu'on arrondit à 5τ en pratique.`]),
+];
+
+/* ---------- Niveau 5 : second ordre ---------- */
+const eq2=(b,c)=>poly([[1,'y″'],[b,'y′'],[c,'y']])+' = 0';
+const cs=(a,b)=>`${a?ex(a)+'·':''}(C₁·cos ${co(b)}t + C₂·sin ${co(b)}t)`;
+const G5=[
+()=>{let r1,r2;do{r1=rnd([-4,-3,-2,-1,1,2]);r2=rnd([-3,-2,-1,1,2,3,5])}while(r1>=r2||r1+r2===0);
+  return mk(`Solution générale de ${M(eq2(-(r1+r2),r1*r2))} ?`,`C₁·${ex(r1)} + C₂·${ex(r2)}`,[`(C₁t + C₂)·${ex(r1)}`,cs(r1,Math.abs(r2)),`C₁·${ex(-r1)} + C₂·${ex(-r2)}`],
+  `Δ = ${F((r1+r2)**2-4*r1*r2)} > 0 : deux racines réelles ${F(r1)} et ${F(r2)}, donc deux exponentielles.`,`Équation caractéristique r² ${pm(-(r1+r2))}r ${pm(r1*r2)} = 0, puis signe de Δ.`,null,[`Équation caractéristique (y'' → r², y' → r, y → 1) : r² ${pm(-(r1+r2))}r ${pm(r1*r2)} = 0.`,
+`Δ = b² − 4ac = (${F(-(r1+r2))})² − 4 × (${F(r1*r2)}) = ${F((r1-r2)**2)} > 0, donc √Δ = ${F(r2-r1)}.`,
+`Deux racines réelles : r = (−b ± √Δ)/2 = (${F(r1+r2)} ± ${F(r2-r1)})/2, soit ${F(r1)} et ${F(r2)}.`,
+`Cas Δ > 0 : y(t) = C₁·e<sup>r₁t</sup> + C₂·e<sup>r₂t</sup>.`,
+`Donc y(t) = C₁·${ex(r1)} + C₂·${ex(r2)}, avec C₁ et C₂ ∈ ℝ.`,
+`Piège : mettre les racines avec le mauvais signe dans les exposants. Les racines vont telles quelles.`])},
+()=>{const r=rnd([-20,-3,-2,-1,1,2]);
+  return mk(`Solution générale de ${M(eq2(-2*r,r*r))} ?`,`(C₁t + C₂)·${ex(r)}`,[`C₁·${ex(r)} + C₂·${ex(-r)}`,`(C₁t + C₂)·${ex(-r)}`,cs(r,1)],
+  `Δ = 0 : racine double r₀ = ${F(r)}. La solution porte un facteur (C₁t + C₂).`,`Calcule Δ = b² − 4ac. Que se passe-t-il s'il est nul ?`,null,[`Équation caractéristique : r² ${pm(-2*r)}r ${pm(r*r)} = 0.`,
+`Δ = (${F(-2*r)})² − 4 × ${F(r*r)} = ${F(4*r*r)} − ${F(4*r*r)} = 0.`,
+`Une racine double : r₀ = −b/2a = ${F(r)}. On reconnaît d'ailleurs l'identité (r ${pm(-r)})² = 0.`,
+`Cas Δ = 0 : y(t) = (C₁t + C₂)·e<sup>r₀t</sup>.`,
+`Donc y(t) = (C₁t + C₂)·${ex(r)}, avec C₁ et C₂ ∈ ℝ.`,
+`Le facteur t est indispensable : sans lui, il n'y aurait qu'une seule constante, alors qu'il en faut deux au second ordre.`])},
+()=>{let a,b;do{a=rnd([0,-1,-2,2,-100,-200]);b=rnd([1,2,3,300,400])}while(Math.abs(a)===b);
+  const bad=a?[`C₁·${ex(a)} + C₂·${ex(b)}`,`(C₁t + C₂)·${ex(a)}`,cs(b,Math.abs(a))]:[`C₁·${ex(b)} + C₂·${ex(-b)}`,`(C₁t + C₂)·${ex(-b)}`,cs(b,1)];
+  return mk(`Solution générale de ${M(eq2(-2*a,a*a+b*b))} ?`,cs(a,b),bad,
+  `Δ = ${F(4*a*a-4*(a*a+b*b))} < 0 : racines complexes ${F(a)} ± ${co(b)}i. α va dans l'exponentielle, β dans cos et sin.`,`Δ < 0 → e<sup>αt</sup>(C₁cos βt + C₂sin βt), avec α = −b/2a et β = √(−Δ)/2a.`,null,[`Équation caractéristique : r² ${a?pm(-2*a)+'r ':''}${pm(a*a+b*b)} = 0.`,
+`Δ = ${F(4*a*a)} − 4 × ${F(a*a+b*b)} = ${F(-4*b*b)} < 0, donc √(−Δ) = ${F(2*b)}.`,
+`Racines complexes conjuguées α ± iβ, avec α = (−coefficient de r)/2 = ${F(a)} et β = √(−Δ)/2 = ${F(b)}.`,
+`Cas Δ < 0 : y(t) = e<sup>αt</sup>·(C₁·cos βt + C₂·sin βt).`,
+`Donc y(t) = ${cs(a,b)}, avec C₁ et C₂ ∈ ℝ.`,
+a<0?`α est négatif : les oscillations s'amortissent (régime pseudo-périodique), à la pulsation ${F(b)} rad/s.`:a===0?`α = 0 : aucun amortissement, les oscillations sont entretenues à la pulsation ${F(b)} rad/s.`:`α est positif : les oscillations s'amplifient, le système est instable.`])},
+()=>{const [b,c]=rnd([[5,6],[4,4],[2,5],[40,400],[400,200000],[3,2],[6,9],[2,10]]),d=b*b-4*c;
+  const names=['Apériodique','Critique','Pseudo-périodique'],g=d>0?0:d===0?1:2;
+  return mk(`Réponse à un échelon pour ${M(poly([[1,'y″'],[b,'y′'],[c,'y']])+' = K')} : quel régime ?`,names[g],[...names.filter((_,i)=>i!==g),'Sinusoïdal non amorti'],
+  `Δ = ${F(b)}² − 4 × ${F(c)} = ${F(d)} : ${d>0?'positif, deux exponentielles sans oscillation':d===0?'nul, le retour le plus rapide sans dépassement':'négatif, oscillations amorties avec dépassement'}.`,`Δ > 0 apériodique, Δ = 0 critique, Δ < 0 pseudo-périodique.`,null,[`Le régime dépend de l'équation homogène. Équation caractéristique : r² + ${F(b)}r + ${F(c)} = 0.`,
+`Δ = ${F(b)}² − 4 × ${F(c)} = ${F(b*b)} − ${F(4*c)} = ${F(d)}.`,
+d>0?`Δ > 0 : deux racines réelles négatives. La réponse est une somme de deux exponentielles décroissantes : régime apériodique, sans dépassement mais assez lent.`:d===0?`Δ = 0 : racine double. Régime critique : c'est le retour le plus rapide sans dépassement.`:`Δ < 0 : racines complexes. Régime pseudo-périodique : la réponse dépasse la valeur finale puis oscille en s'amortissant.`,
+`Valeur finale dans tous les cas : K / ${F(c)} (solution particulière constante).`,
+`Sur un circuit RLC, on passe d'un régime à l'autre en changeant R. La frontière est la résistance critique R<sub>c</sub> = 2√(L/C).`])},
+()=>{let r1,r2;do{r1=rnd([-6,-5,-3,-2,-1]);r2=rnd([-4,-3,-2,-1])}while(r1>=r2);
+  return mk(`Racines de ${M(`r² ${pm(-(r1+r2))}r ${pm(r1*r2)} = 0`)} ?`,`${F(r1)} et ${F(r2)}`,[`${F(-r2)} et ${F(-r1)}`,`${F(r1+r2)} et ${F(r1*r2)}`,`${F(r1)} et ${F(-r2)}`],
+  `Δ = ${F((r1-r2)**2)}, puis r = (−b ± √Δ) / 2. Vérification : somme = ${F(r1+r2)}, produit = ${F(r1*r2)}.`,`r = (−b ± √Δ) / 2a. Vérifie avec somme = −b/a et produit = c/a.`,null,[`On repère a = 1, b = ${F(-(r1+r2))} et c = ${F(r1*r2)}.`,
+`Δ = b² − 4ac = ${F((r1+r2)**2)} − ${F(4*r1*r2)} = ${F((r1-r2)**2)}, donc √Δ = ${F(r2-r1)}.`,
+`r₁ = (−b − √Δ)/2 = (${F(r1+r2)} − ${F(r2-r1)})/2 = ${F(r1)}.`,
+`r₂ = (−b + √Δ)/2 = (${F(r1+r2)} + ${F(r2-r1)})/2 = ${F(r2)}.`,
+`Vérification rapide : somme = −b = ${F(r1+r2)} ✔ et produit = c = ${F(r1*r2)} ✔.`,
+`Les deux racines sont négatives : les exponentielles s'éteignent, le système est stable.`])},
+()=>mk(`Équation caractéristique de ${M('y″ = 4y′ + y')} ?`,'r² − 4r − 1 = 0',['r² + 4r + 1 = 0','r² − 4r + 1 = 0','4r² + r = 0'],`On passe tout à gauche : y″ − 4y′ − y = 0, puis y″ → r², y′ → r, y → 1.`,`Passe d'abord tout du même côté.`,null,[`On regroupe tout à gauche : y'' − 4y' − y = 0.`,
+`On repère a = 1, b = −4 et c = −1 (attention aux signes).`,
+`On remplace y'' par r², y' par r et y par 1 : r² − 4r − 1 = 0.`,
+`Pour aller au bout : Δ = 16 + 4 = 20 > 0, racines 2 − √5 et 2 + √5.`,
+`Solutions : y(t) = C₁·e<sup>(2−√5)t</sup> + C₂·e<sup>(2+√5)t</sup>.`]),
+()=>mk(`Racines de ${M('r² + 200r + 10<sup>5</sup> = 0')} ?`,'−100 ± 300i',['−200 ± 600i','100 ± 300i','−100 ± 600i'],`Δ = 40 000 − 400 000 = −360 000, √(−Δ) = 600. α = −200/2 = −100 et β = 600/2 = 300.`,`α = −b/2a et β = √(−Δ)/2a : n'oublie pas de diviser par 2a.`,null,[`On repère a = 1, b = 200 et c = 10<sup>5</sup> = 100 000.`,
+`Δ = 200² − 4 × 100 000 = 40 000 − 400 000 = −360 000 < 0.`,
+`√(−Δ) = √360 000 = 600.`,
+`α = −b/2a = −200/2 = −100 et β = √(−Δ)/2a = 600/2 = 300.`,
+`Racines : −100 ± 300i.`,
+`Solution associée : e<sup>−100t</sup>·(C₁·cos 300t + C₂·sin 300t). Des oscillations à 300 rad/s, amorties avec τ = 1/100 s = 10 ms.`]),
+()=>mk(`Combien de conditions initiales faut-il pour fixer la solution d'une équation du second ordre ?`,'Deux : y(0) et y′(0)',['Une seule : y(0)','Trois','Aucune'],`Deux constantes C₁ et C₂ à déterminer, donc deux équations. Pense à dériver la solution générale avant d'écrire y′(0).`,`Compte les constantes dans la solution générale.`,null,[`La solution générale d'une équation du second ordre contient deux constantes, C₁ et C₂, quel que soit le signe de Δ.`,
+`Pour trouver deux inconnues, il faut deux équations : y(0) et y'(0).`,
+`Méthode : écrire la solution générale complète (homogène + particulière), la dériver, puis remplacer t par 0 dans les deux expressions.`,
+`On obtient un système de deux équations à deux inconnues.`,
+`Sur un circuit RLC, ces deux conditions sont la tension du condensateur et le courant dans la bobine à l'instant initial.`]),
+];
+
+/* ---------- Niveau 6 : boss ---------- */
+const G6seq=()=>[
+  mk(`Bus continu d'un variateur, enclenché avec ${M('R = 12 Ω')}. Regarde la courbe : quel est ce régime ?`,'Pseudo-périodique',['Apériodique','Critique','Permanent sinusoïdal'],`La tension dépasse 250 V puis oscille en s'amortissant : Δ < 0, racines complexes.`,`Y a-t-il un dépassement suivi d'oscillations ?`,{lab:12},[`Équation : LC·u'' + RC·u' + u = E. Avec L = 0,5 H, C = 5 mF et R = 12 Ω, après division par LC : u'' + 24u' + 400u = 100 000.`,
+`Équation caractéristique : r² + 24r + 400 = 0.`,
+`Δ = 24² − 4 × 400 = 576 − 1 600 = −1 024 < 0.`,
+`Racines complexes : α = −24/2 = −12 et β = √1 024 / 2 = 16.`,
+`u(t) = 250 + e<sup>−12t</sup>·(C₁·cos 16t + C₂·sin 16t) : des oscillations amorties, donc régime pseudo-périodique.`,
+`Sur la courbe, on le reconnaît au dépassement de la valeur finale suivi d'oscillations de plus en plus petites.`]),
+  mk(`Toujours avec ${M('R = 12 Ω')} : de combien le condensateur est-il surchargé par rapport à 250 V ?`,'Environ 14 V',['Aucune surtension','Environ 50 V','Environ 150 V'],`Le maximum vaut environ 264 V vers t ≈ 0,2 s, soit 14 V de trop. Ce choix de R n'est pas satisfaisant.`,`Lis le sommet de la courbe et retire 250.`,{lab:12},[`Avec u(0) = 100 et u'(0) = 0, on trouve u(t) = 250 − e<sup>−12t</sup>·(150·cos 16t + 112,5·sin 16t).`,
+`En dérivant : u'(t) = 3 750·e<sup>−12t</sup>·sin 16t.`,
+`Le premier maximum est atteint quand sin 16t = 0 pour la première fois, soit t = π/16 ≈ 0,196 s.`,
+`u(π/16) = 250 + 150·e<sup>−3π/4</sup> ≈ 250 + 14,2 = 264,2 V.`,
+`Surcharge : environ 14 V au-dessus de 250 V. Un condensateur supporte mal les surtensions : ce choix de R n'est pas satisfaisant.`]),
+  {tune:true,q:`À toi de régler. Choisis R pour que la tension rejoigne 250 V <b>le plus vite possible sans jamais les dépasser</b>, puis enclenche.`,hint:`Résistance critique : R<sub>c</sub> = 2·√(L/C) avec L = 0,5 H et C = 5 mF.`,why:`R = 20 Ω est la résistance critique : Δ = 0, racine double −20.`,full:[`L'équation est u'' + (R/L)·u' + u/(LC) = E/(LC), soit u'' + 2R·u' + 400u = 100 000 puisque L = 0,5 H.`,
+`Équation caractéristique : r² + 2R·r + 400 = 0, donc Δ = 4R² − 1 600.`,
+`R < 20 Ω : Δ < 0, oscillations et surtension.`,
+`R > 20 Ω : Δ > 0, pas de dépassement, mais l'une des deux exponentielles est lente.`,
+`R = 20 Ω : Δ = 0, régime critique. C'est le réglage le plus rapide sans aucun dépassement.`,
+`Formule directe : R<sub>c</sub> = 2√(L/C) = 2√(0,5 / 0,005) = 2√100 = 20 Ω.`]},
+  mk(`Pourquoi 20 Ω ? Avec ${M('L = 0,5 H')} et ${M('C = 5 mF')}, la résistance critique vaut :`,'2·√(L/C) = 20 Ω',['√(L·C) = 0,05 Ω','L / C = 100 Ω','1/√(LC) = 20 rad/s'],`2·√(0,5 / 0,005) = 2·√100 = 20 Ω. Le 20 rad/s est la pulsation propre, pas une résistance.`,`R<sub>c</sub> = 2·√(L/C)`,{lab:20},[`Équation caractéristique de LC·u'' + RC·u' + u = E : LC·r² + RC·r + 1 = 0.`,
+`Δ = (RC)² − 4LC. Le régime critique correspond à Δ = 0.`,
+`(RC)² = 4LC, donc R² = 4L/C et R<sub>c</sub> = 2√(L/C).`,
+`Application : L/C = 0,5 / 0,005 = 100 et √100 = 10, donc R<sub>c</sub> = 20 Ω.`,
+`À ne pas confondre avec ω₀ = 1/√(LC) = 20 rad/s : c'est la pulsation propre du circuit, pas une résistance.`]),
+  mk(`${M('h(t) = (C₁t + C₂)·e<sup>−20t</sup> + 250')} avec ${M('h(0) = 100')}. Que vaut C₂ ?`,'−150',['150','100','−250'],`h(0) = C₂ + 250 = 100, donc C₂ = −150. Puis h′(0) = C₁ − 20C₂ = 0 donne C₁ = −3 000.`,`En t = 0 : (0 + C₂) × 1 + 250 = 100.`,{lab:20},[`Solution générale : l'homogène (C₁t + C₂)·e<sup>−20t</sup> (racine double −20) plus la particulière 250.`,
+`Première condition : h(0) = (0 + C₂) × 1 + 250 = 100, donc C₂ = −150.`,
+`On dérive le produit : h'(t) = C₁·e<sup>−20t</sup> − 20(C₁t + C₂)·e<sup>−20t</sup>.`,
+`Deuxième condition : h'(0) = C₁ − 20C₂ = 0, donc C₁ = 20 × (−150) = −3 000.`,
+`Résultat : h(t) = (−3 000t − 150)·e<sup>−20t</sup> + 250.`,
+`Pourquoi h'(0) = 0 ? Parce que i = C·u' et que le courant est nul au moment de l'enclenchement.`]),
+  mk(`On montre que ${M('h′(t) = 60 000·t·e<sup>−20t</sup>')}. Qu'en déduis-tu pour t ≥ 0 ?`,'h est croissante : elle monte vers 250 V sans les dépasser',['h est décroissante : elle chute vers 0 V','h oscille autour de 250 V','h est constante, égale à 250 V'],`h′(t) ≥ 0 donc h croît, et sa limite vaut 250 : elle reste toujours en dessous. Objectif atteint.`,`Quel est le signe de t·e<sup>−20t</sup> pour t ≥ 0 ?`,{lab:20},[`Calcul de la dérivée : h'(t) = −3 000·e<sup>−20t</sup> − 20(−3 000t − 150)·e<sup>−20t</sup> = (−3 000 + 60 000t + 3 000)·e<sup>−20t</sup> = 60 000·t·e<sup>−20t</sup>.`,
+`Signe : pour t ≥ 0, on a t ≥ 0 et e<sup>−20t</sup> > 0, donc h'(t) ≥ 0.`,
+`h est donc croissante sur [0 ; +∞[.`,
+`Limite : t·e<sup>−20t</sup> tend vers 0, donc h(t) tend vers 250.`,
+`Une fonction croissante qui tend vers 250 reste toujours en dessous : la tension ne dépasse jamais 250 V. Objectif atteint, aucune surtension.`]),
+];
+
+const LEVELS=[
+  {name:'Dérivées',sub:"L'outil de base",gen:G1},
+  {name:'Homogène',sub:'1er ordre, régime libre',gen:G2},
+  {name:'Second membre',sub:'Solution complète',gen:G3},
+  {name:'Constante de temps',sub:'τ et les 5τ',gen:G4},
+  {name:'Second ordre',sub:'Les trois régimes',gen:G5},
+  {name:'Boss : bus continu',sub:'Zéro surtension',seq:G6seq},
+];
+function build(lv){if(lv.seq)return lv.seq();const out=[],seen=new Set();let pool=shuffle(lv.gen),g=0,guard=0;
+  while(out.length<6&&guard++<80){const q=pool[g++%pool.length]();if(!seen.has(q.q)){seen.add(q.q);out.push(q)}}return out}
+
+/* ---------- Sauvegarde ---------- */
+let SAVE={stars:[0,0,0,0,0,0],best:[0,0,0,0,0,0],mute:false,cards:{},err:[]};
+try{const s=JSON.parse(localStorage.getItem('rt-save'));if(s&&s.stars)SAVE=Object.assign(SAVE,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem('rt-save',JSON.stringify(SAVE))}catch(e){}};
+const starsHTML=n=>'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i>';
+
+/* ---------- Son ---------- */
+let AC;function beep(ok){if(SAVE.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);
+  o.type=ok?'triangle':'sawtooth';const t=AC.currentTime;o.frequency.setValueAtTime(ok?660:150,t);if(ok)o.frequency.setValueAtTime(990,t+.09);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+(ok?.25:.4));o.start(t);o.stop(t+.45)}catch(e){}}
+const muteBtn=$('#mute');const paintMute=()=>muteBtn.textContent='Son : '+(SAVE.mute?'non':'oui');
+muteBtn.onclick=()=>{SAVE.mute=!SAVE.mute;persist();paintMute()};paintMute();
+
+/* ---------- Banc d'essai (RLC : L = 0,5 H, C = 5 mF, E = 250 V) ---------- */
+function uOf(R,t){const a=R;if(Math.abs(a-20)<1e-9)return 250-150*(1+20*t)*Math.exp(-20*t);
+  if(a<20){const w=Math.sqrt(400-a*a);return 250-150*Math.exp(-a*t)*(Math.cos(w*t)+a/w*Math.sin(w*t))}
+  const s=Math.sqrt(a*a-400),r1=-a+s,r2=-a-s,A=-150*r2/(r2-r1),B=150*r1/(r2-r1);return 250+A*Math.exp(r1*t)+B*Math.exp(r2*t)}
+function stats(R){const peak=R<20?250+150*Math.exp(-R*Math.PI/Math.sqrt(400-R*R)):250;let t99=0;for(let t=0;t<4;t+=.001)if(Math.abs(uOf(R,t)-250)>1.5)t99=t+.001;
+  return{peak,t99,regime:R<20?'pseudo-périodique':R===20?'critique':'apériodique'}}
+function readout(R){const s=stats(R);return `<span>Régime <b>${s.regime}</b></span><span>Pic <b>${F(Math.round(s.peak*10)/10)} V</b></span><span>99 % atteint en <b>${F(Math.round(s.t99*100)/100)} s</b></span>`}
+function drawLab(cv,R){const w=cv.clientWidth;if(!w)return;const h=cv.clientHeight,d=window.devicePixelRatio||1;cv.width=w*d;cv.height=h*d;const c=cv.getContext('2d');c.scale(d,d);
+  const css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue(n).trim();
+  const ml=40,mr=10,mt=10,mb=26,TM=.8,UM=325,X=t=>ml+t/TM*(w-ml-mr),Y=u=>h-mb-u/UM*(h-mt-mb);
+  c.clearRect(0,0,w,h);c.font='11px "IBM Plex Mono",monospace';c.lineWidth=1;
+  c.fillStyle=col('--bad-soft');c.fillRect(ml,mt,w-ml-mr,Y(250)-mt);
+  c.fillStyle=col('--bad');c.textAlign='right';c.fillText('SURTENSION',w-mr-6,mt+13);
+  c.strokeStyle=col('--line');c.fillStyle=col('--muted');
+  for(let u=0;u<=300;u+=50){c.beginPath();c.moveTo(ml,Y(u));c.lineTo(w-mr,Y(u));c.stroke();c.textAlign='right';c.fillText(u,ml-6,Y(u)+4)}
+  for(let i=0;i<=8;i++){const t=i/10;c.beginPath();c.moveTo(X(t),mt);c.lineTo(X(t),h-mb);c.stroke();if(i%2===0||w>520){c.textAlign='center';c.fillText(F(t),X(t),h-mb+15)}}
+  c.textAlign='right';c.fillText('t (s)',w-mr,h-2);c.textAlign='left';c.fillText('u (V)',2,mt+4);
+  c.strokeStyle=col('--ink');c.setLineDash([6,4]);c.beginPath();c.moveTo(ml,Y(250));c.lineTo(w-mr,Y(250));c.stroke();c.setLineDash([]);
+  c.strokeStyle=R<20?col('--bad'):R===20?col('--ok'):col('--accent');c.lineWidth=2.5;c.lineJoin='round';c.beginPath();
+  for(let i=0;i<=400;i++){const t=TM*i/400,y=Y(Math.min(uOf(R,t),UM));i?c.lineTo(X(t),y):c.moveTo(X(t),y)}c.stroke()}
+const homeR=$('#homeR');function paintHome(){const R=+homeR.value;$('#homeRv').textContent=R;$('#homeRead').innerHTML=readout(R);drawLab($('#labHome'),R)}
+homeR.oninput=paintHome;
+
+/* ---------- Tableau ---------- */
+function show(id){document.body.dataset.view=id;for(const v of ['home','play','end','cards','memo']){const el=$('#'+v);if(v==='home')el.style.display=id==='home'?'contents':'none';else el.hidden=v!==id}window.scrollTo(0,0)}
+const GX=x=>(12+x*100).toFixed(1),GY=y=>(52-y*44).toFixed(1);
+const gpath=f=>{let d='';for(let i=0;i<=48;i++){const x=i/48;d+=(i?'L':'M')+GX(x)+' '+GY(f(x))}return d};
+const E_=Math.exp;
+const GRAPH=[
+  {fx:`(e<sup>λt</sup>)' = λ·e<sup>λt</sup>`,f:[x=>.08+.8*x*x],extra:`<line class="gdash" x1="${GX(.25)}" y1="${GY(.032)}" x2="${GX(.95)}" y2="${GY(.704)}"/><circle class="gdot" cx="${GX(.6)}" cy="${GY(.368)}" r="3"/>`},
+  {fx:`y' + a·y = 0`,f:[x=>.95*E_(-4*x)],extra:`<text class="gtxt" x="${GX(.3)}" y="${GY(.6)}">k·e⁻ᵃᵗ</text>`},
+  {fx:`y = y₀ + y<sub>p</sub>`,f:[x=>.85*(1-E_(-5*x))],extra:`<line class="gdash" x1="${GX(0)}" y1="${GY(.85)}" x2="${GX(1)}" y2="${GY(.85)}"/><text class="gtxt" x="${GX(.72)}" y="${GY(.93)}">y_p</text>`},
+  {fx:`τ = a / b → 63 %`,f:[x=>.9*(1-E_(-4*x))],extra:`<path class="gdash" d="M${GX(.25)} ${GY(0)}V${GY(.569)}H${GX(0)}"/><circle class="gdot" cx="${GX(.25)}" cy="${GY(.569)}" r="3"/><text class="gtxt" x="${GX(.22)}" y="60">τ</text><text class="gtxt" x="${GX(.3)}" y="${GY(.42)}">63 %</text>`},
+  {fx:`Δ = b² − 4ac`,f:[x=>.6*(1-E_(-3*x)*(Math.cos(14*x)+.21*Math.sin(14*x))),x=>.6*(1-(1+9*x)*E_(-9*x)),x=>.6*(1-E_(-2.2*x))],extra:`<line class="gdash" x1="${GX(0)}" y1="${GY(.6)}" x2="${GX(1)}" y2="${GY(.6)}"/>`},
+  {fx:`R<sub>c</sub> = 2√(L/C)`,f:[x=>.25+.4*(1-E_(-3.5*x)*(Math.cos(15*x)+.23*Math.sin(15*x)))],extra:`<rect class="gzone" x="12" y="8" width="100" height="${(GY(.65)-8).toFixed(1)}"/><line class="gdash" x1="${GX(0)}" y1="${GY(.65)}" x2="${GX(1)}" y2="${GY(.65)}"/><text class="gtxt" x="${GX(.62)}" y="${GY(.78)}">250 V</text>`},
+];
+const graph=i=>`<svg viewBox="0 0 124 64" aria-hidden="true">${GRAPH[i].extra}<path class="gax" d="M12 6V52H114"/>${GRAPH[i].f.map((f,k)=>`<path class="gcurve ${['','b','c'][k]}" pathLength="1" style="animation-delay:${(i*.35+k*.5).toFixed(2)}s" d="${gpath(f)}"/>`).join('')}</svg>`;
+function paintHomeView(){const rail=$('#rail');rail.innerHTML='';
+  LEVELS.forEach((lv,i)=>{const open=i===0||SAVE.stars[i-1]>0,b=document.createElement('button');b.type='button';b.className='brk'+(SAVE.stars[i]?' on':'');b.disabled=!open;
+    b.innerHTML=`<span class="tag">Q${i+1}</span>${graph(i)}<strong>${lv.name}</strong><span class="fx">${GRAPH[i].fx}</span><em>${open?lv.sub:'Verrouillé'}</em><span class="stars">${starsHTML(SAVE.stars[i])}</span>`;
+    b.onclick=()=>start(i);rail.appendChild(b)});
+  $('#total').textContent=F(SAVE.best.reduce((a,b)=>a+b,0));
+  paintTools();$('#allStars').innerHTML=`★ ${SAVE.stars.reduce((a,b)=>a+b,0)}/18`;paintHome()}
+
+/* ---------- Partie ---------- */
+let S={},timer;
+function start(i){S={lv:i,qs:build(LEVELS[i]),i:0,fuses:3,blown:0,combo:0,score:0};$('#lvName').textContent=`Q${i+1} ${LEVELS[i].name}`;show('play');renderQ()}
+const LAND=matchMedia('(orientation: landscape) and (max-height: 540px)');
+function placeQ(){const q=S.qs&&S.qs[S.i],lab=q&&(q.lab||q.tune),t=$('#qtext'),dest=LAND.matches&&lab?$('#acol'):$('#qcol');if(t.parentNode!==dest)dest.prepend(t)}
+try{LAND.addEventListener('change',()=>{placeQ();if(!$('#play').hidden&&!$('#labWrap').hidden)paintPlayLab()})}catch(e){}
+function hud(){if(S.mode==='err'){$('#fuses').textContent='Révision : aucun fusible en jeu';$('#combo').hidden=true;$('#scoreLbl').textContent='Corrigées';$('#lvScore').textContent=S.fixed;return}$('#combo').hidden=false;$('#scoreLbl').textContent='Score';$('#fuses').innerHTML=[0,1,2].map(k=>`<span class="fuse${k<S.fuses?'':' out'}"></span>`).join('');$('#combo').textContent='Combo ×'+Math.max(1,Math.min(S.combo,5));$('#lvScore').textContent=F(S.score)}
+function startTimer(run){clearInterval(timer);S.bonus=50;const bar=$('#tbar');bar.style.width='100%';if(!run)return;const t0=Date.now();
+  timer=setInterval(()=>{const f=Math.max(0,1-(Date.now()-t0)/30000);S.bonus=Math.round(50*f);bar.style.width=(f*100)+'%';if(!f)clearInterval(timer)},100)}
+function paintPlayLab(){const R=S.R;$('#tuneRv').textContent=R;$('#playRead').innerHTML=`<span>R = <b>${R} Ω</b></span>`+readout(R);drawLab($('#labPlay'),R)}
+function renderQ(){const q=S.qs[S.i];S.answered=false;S.hint=false;placeQ();if(S.mode==='err')$('#lvName').textContent='Mes erreurs · '+((LEVELS[q.lv]||{}).name||'');
+  $('#qn').textContent=`${S.i+1}/${S.qs.length}`;$('#qtext').innerHTML=P(q.q);$('#fb').hidden=true;$('#next').hidden=true;$('#moreBtn').hidden=true;$('#fullBox').hidden=true;paintMore(false);
+  $('#hintBox').hidden=true;$('#hintBtn').hidden=!q.hint;$('#hintBtn').disabled=false;
+  const hasLab=!!(q.lab||q.tune);$('#labWrap').hidden=!hasLab;$('#tune').hidden=!q.tune;
+  const o=$('#opts');o.innerHTML='';o.hidden=!!q.tune;
+  if(!q.tune)q.opts.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.innerHTML=`<kbd>${'ABCD'[i]}</kbd><span>${P(t)}</span>`;b.onclick=()=>answer(i);o.appendChild(b)});
+  if(hasLab){S.R=q.lab||12;$('#tuneR').value=S.R;paintPlayLab()}
+  hud();startTimer(!q.tune)}
+function feedback(cls,html){const fb=$('#fb');fb.className='fb '+cls;fb.innerHTML=P(html);fb.hidden=false}
+function showNext(){const n=$('#next');n.hidden=false;n.textContent=(S.fuses<=0||S.i===S.qs.length-1)?'Voir le résultat':'Question suivante';n.focus()}
+function paintMore(open){const b=$('#moreBtn');b.textContent=open?'− Masquer l\'explication':'+ Explication complète';b.setAttribute('aria-expanded',open)}
+$('#moreBtn').onclick=()=>{const box=$('#fullBox'),q=S.qs[S.i];if(box.hidden)box.innerHTML=q.full.map(x=>`<li>${P(x)}</li>`).join('');box.hidden=!box.hidden;paintMore(!box.hidden)};
+function settle(ok,why){clearInterval(timer);S.answered=true;$('#hintBtn').hidden=true;$('#moreBtn').hidden=!(S.qs[S.i].full&&S.qs[S.i].full.length);
+  if(S.mode==='err'){if(ok){S.fixed++;dropErr(S.qs[S.i]);feedback('ok',`<b>Corrigée, elle sort de tes erreurs.</b> ${why}`);beep(1)}else{feedback('ko',`<b>Encore ratée, elle reste dans tes erreurs.</b> ${why}`);beep(0)}hud();showNext();return}
+  if(ok){S.combo++;const mult=Math.min(S.combo,5),pts=Math.round((100+S.bonus)*mult*(S.hint?.5:1));S.score+=pts;feedback('ok',`<b>Correct, +${pts} pts${mult>1?` (combo ×${mult})`:''}.</b> ${why}`);beep(1)}
+  else{S.combo=0;S.fuses--;S.blown++;addErr(S.qs[S.i]);feedback('ko',`<b>Fusible grillé.</b> ${why} <i>Question ajoutée à « Mes erreurs ».</i>`);beep(0)}
+  hud();showNext()}
+function answer(i){if(S.answered)return;const q=S.qs[S.i];[...$('#opts').children].forEach((b,j)=>{b.disabled=true;if(j===q.a)b.classList.add('good');else if(j===i)b.classList.add('bad')});settle(i===q.a,q.why)}
+$('#tuneR').oninput=e=>{if(S.answered)return e.target.value=S.R;S.R=+e.target.value;paintPlayLab()};
+$('#fire').onclick=()=>{if(S.answered)return;const R=S.R,st=stats(R),q=S.qs[S.i];
+  if(R<20){S.combo=0;S.fuses--;S.blown++;beep(0);hud();feedback('ko',`<b>Surtension, fusible grillé.</b> Pic à ${F(Math.round(st.peak*10)/10)} V : le condensateur dépasse 250 V. Augmente R.`);if(S.fuses<=0){S.answered=true;showNext()}}
+  else if(R>20)feedback('warn',`<b>Pas de surtension, mais c'est lent.</b> Il faut ${F(Math.round(st.t99*100)/100)} s pour atteindre 99 %. Baisse R : tu peux aller plus vite sans dépasser.`);
+  else settle(true,q.why)};
+$('#hintBtn').onclick=()=>{S.hint=true;$('#hintBox').innerHTML='Indice : '+P(S.qs[S.i].hint);$('#hintBox').hidden=false;$('#hintBtn').disabled=true};
+$('#next').onclick=()=>{if(S.fuses<=0||S.i===S.qs.length-1)return finish();S.i++;renderQ()};
+$('#quit').onclick=()=>{clearInterval(timer);paintHomeView();show('home');paintHome()};
+function finish(){if(S.mode==='err'){const left=SAVE.err.length;$('#endTitle').textContent='Séance terminée';$('#endStars').innerHTML='';$('#endScore').textContent=`${S.fixed} / ${S.qs.length} corrigées`;
+  $('#endMsg').textContent=left?`Il reste ${left} question${left>1?'s':''} dans tes erreurs. Ouvre l'explication complète sur celles qui résistent, puis relance une séance.`:'Plus aucune erreur en stock. Retourne au tableau pour viser les 18 étoiles.';
+  $('#nextLv').hidden=true;$('#again').hidden=!left;$('#again').textContent='Nouvelle séance';show('end');($('#again').hidden?$('#toHome'):$('#again')).focus();return}
+  $('#again').hidden=false;$('#again').textContent='Rejouer ce niveau';const i=S.lv,won=S.fuses>0,st=won?Math.max(1,3-S.blown):0;
+  if(st>SAVE.stars[i])SAVE.stars[i]=st;if(won&&S.score>SAVE.best[i])SAVE.best[i]=S.score;persist();
+  $('#endTitle').textContent=won?`Q${i+1} réarmé`:`Q${i+1} a disjoncté`;$('#endStars').innerHTML=starsHTML(st);$('#endScore').textContent=F(S.score)+' pts';
+  const all=SAVE.stars.every(s=>s>0);
+  $('#endMsg').textContent=!won?'Trois fusibles grillés. Relis les explications et retente : les questions changent à chaque partie.':
+    i===5?(all?'Installation conforme : les six départs sont sous tension. Vise maintenant les 18 étoiles.':'Boss vaincu : aucune surtension sur le bus continu.'):
+    st===3?'Sans faute. Le disjoncteur suivant est déverrouillé.':'Niveau validé. Rejoue-le pour décrocher les trois étoiles sans griller de fusible.';
+  const nx=$('#nextLv');nx.hidden=!(won&&i<5);show('end');(nx.hidden?$('#again'):nx).focus()}
+$('#again').onclick=()=>S.mode==='err'?startErr():start(S.lv);
+$('#nextLv').onclick=()=>start(S.lv+1);
+$('#toHome').onclick=()=>{paintHomeView();show('home');paintHome()};
+function addErr(q){if(!q||q.tune||!q.opts)return;SAVE.err=SAVE.err.filter(x=>x.q!==q.q);SAVE.err.unshift({q:q.q,opts:q.opts,a:q.a,why:q.why,hint:q.hint,full:q.full,lab:q.lab,lv:S.lv});SAVE.err=SAVE.err.slice(0,40);persist()}
+function dropErr(q){SAVE.err=SAVE.err.filter(x=>x.q!==q.q);persist()}
+function startErr(){if(!SAVE.err.length)return;S={mode:'err',lv:-1,qs:shuffle(SAVE.err).slice(0,10).map(x=>Object.assign({},x)),i:0,fuses:Infinity,blown:0,combo:0,score:0,fixed:0};show('play');renderQ()}
+$('#goErr').onclick=startErr;
+document.addEventListener('keydown',e=>{if($('#play').hidden||S.answered||!S.qs||S.qs[S.i].tune)return;const k=e.key.toLowerCase(),i='abcd'.indexOf(k)>=0?'abcd'.indexOf(k):'1234'.indexOf(k);if(i>=0&&i<S.qs[S.i].opts.length&&e.target.tagName!=='INPUT')answer(i)});
+const redraw=()=>{if($('#play').hidden)paintHome();else if(!$('#labWrap').hidden)paintPlayLab()};
+window.addEventListener('resize',redraw);
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})}catch(e){}
+
+/* ---------- Fond animé : papier millimétré, courbes amorties et formules qui dérivent ---------- */
+(function(){const cv=$('#bgfx'),c=cv.getContext('2d');let W,H,ink,acc,haz,items=[],last=0;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const TXT=["y' + ay = 0","e^(−t/τ)","Δ = b² − 4ac","τ = L/R","dy/dt","k·e^(−bt/a)","r² + br + c = 0","α ± iβ","5τ","cos ωt","Rc = 2√(L/C)","∫","Σ","π","y'' + 2y' + 5y = 0","τ = RC","u(t)","i = C·du/dt","63 %","λ","Ω","sin ωt","y(0) = y₀","(C₁t + C₂)·e^(rt)","∞","√Δ","d²y/dt²","lim","≈ 4,6τ"];
+  function colors(){const st=getComputedStyle(document.documentElement);ink=st.getPropertyValue('--muted').trim();acc=st.getPropertyValue('--accent').trim();haz=st.getPropertyValue('--hazard').trim()}
+  function mkItem(any){const big=Math.random()<.25;return{t:rnd(TXT),x:Math.random()*W,y:any?Math.random()*H:H+40,v:8+Math.random()*14,s:big?24+Math.random()*16:13+Math.random()*8,r:(Math.random()-.5)*.5,w:(Math.random()-.5)*.1,ph:Math.random()*6.28,a:.09+Math.random()*.11}}
+  function size(){const d=Math.min(window.devicePixelRatio||1,2);W=window.innerWidth;H=window.innerHeight;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);colors();
+    const n=Math.round(Math.max(14,Math.min(42,W*H/30000)));items=Array.from({length:n},()=>mkItem(true));if(still)frame(performance.now())}
+  function trace(y0,A,a,w,ph,col,al){c.strokeStyle=col;c.globalAlpha=al;c.lineWidth=2;c.beginPath();for(let x=0;x<=W+6;x+=6){const u=x/W*8,y=y0-A*Math.exp(-a*u)*Math.cos(w*u-ph);x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
+  function frame(now){const t=now/1000,dt=Math.min(.05,(now-last)/1000||0);last=now;c.clearRect(0,0,W,H);
+    const g=40,off=(t*6)%g;c.strokeStyle=ink;c.lineWidth=1;c.globalAlpha=.08;c.beginPath();
+    for(let x=-off;x<W;x+=g){c.moveTo(x,0);c.lineTo(x,H)}for(let y=-off;y<H;y+=g){c.moveTo(0,y);c.lineTo(W,y)}c.stroke();
+    trace(H*.24,H*.13,.3,3,t*1.2,acc,.2);trace(H*.6,H*.1,.18,5,-t*.8,haz,.3);
+    c.strokeStyle=ink;c.globalAlpha=.2;c.lineWidth=2;c.beginPath();const p=still?1:Math.min(1,(t*.12)%1.4);
+    for(let x=0;x<=W*p;x+=6){const y=H*.93-H*.2*(1-Math.exp(-5*x/W));x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+    c.fillStyle=ink;for(const it of items){it.y-=it.v*dt;it.r+=it.w*dt;if(it.y<-50)Object.assign(it,mkItem(false));
+      c.save();c.translate(it.x+Math.sin(t*.4+it.ph)*14,it.y);c.rotate(it.r);c.globalAlpha=it.a;c.font=`600 ${it.s}px "IBM Plex Mono",ui-monospace,monospace`;c.fillText(it.t,0,0);c.restore()}
+    c.globalAlpha=1}
+  function loop(now){if(!document.hidden&&now-last>=33)frame(now);requestAnimationFrame(loop)}
+  const recolor=()=>{colors();if(still)frame(performance.now())};
+  window.addEventListener('resize',size);
+  try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',recolor);new MutationObserver(recolor).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})}catch(e){}
+  size();if(!still)requestAnimationFrame(loop)})();
+/* ---------- Flashcards (méthode de Leitner : niveau 0 à 3 par carte) ---------- */
+const DECKS=[['all','Toutes'],['d','Dérivées'],['h','1er ordre'],['p','Second membre'],['t','Constante de temps'],['s','Second ordre'],['r','Circuit RLC'],['x','Pièges']];
+const CARDS=[
+['d1','d',`Dérivée de k·e<sup>λt</sup> ?`,`k·λ·e<sup>λt</sup>`,`On multiplie par le coefficient de t. C'est pour cela que les régimes transitoires sont exponentiels.`],
+['d2','d',`Dérivée de cos(ωt + φ) ?`,`−ω·sin(ωt + φ)`,`Seul le cosinus fait apparaître un signe moins.`],
+['d3','d',`Dérivée de sin(ωt + φ) ?`,`ω·cos(ωt + φ)`,`Dériver un sinus donne un cosinus : une source sinusoïdale donne un régime permanent sinusoïdal, à la même pulsation.`],
+['d4','d',`Dérivée d'un produit u·v ?`,`u'v + uv'`,`Pas le produit des dérivées.`],
+['d5','d',`Dérivée d'un quotient u / v ?`,`(u'v − uv') / v²`,``],
+['d6','d',`Dérivées de e<sup>u</sup> et de ln(u) ?`,`(e<sup>u</sup>)' = u'·e<sup>u</sup> et (ln u)' = u' / u`,``],
+['d7','d',`Dérive i(t) = 4 − 4e<sup>−50t</sup>`,`i'(t) = 200e<sup>−50t</sup>`,`La constante disparaît et −4 × (−50) = +200.`],
+['d8','d',`Dérive u(t) = (3t + 2)e<sup>−100t</sup>`,`u'(t) = (−300t − 197)e<sup>−100t</sup>`,`Produit : 3e<sup>−100t</sup> − 100(3t + 2)e<sup>−100t</sup>, puis on factorise.`],
+['d9','d',`Dérive Ω(t) = 60(1 − e<sup>−t/0,4</sup>)`,`Ω'(t) = 150e<sup>−2,5t</sup>`,`60 / 0,4 = 150 et 1 / 0,4 = 2,5.`],
+['d10','d',`Dérive q(t) = e<sup>−100t</sup>·cos(300t)`,`q'(t) = −100e<sup>−100t</sup>(cos 300t + 3 sin 300t)`,`Produit : −100e<sup>−100t</sup>cos 300t − 300e<sup>−100t</sup>sin 300t.`],
+['d11','d',`Dérive f(t) = (t² − 4) / (t + 1)`,`f'(t) = (t² + 2t + 4) / (t + 1)²`,`Quotient : [2t(t + 1) − (t² − 4)] / (t + 1)².`],
+['d12','d',`Dérive g(t) = t·ln t − t`,`g'(t) = ln t`,`ln t + t × (1/t) − 1 = ln t.`],
+['h1','h',`Solutions de a·y' + b·y = 0 ?`,`y(t) = k·e<sup>−(b/a)t</sup>, k ∈ ℝ`,`Formule donnée dans les sujets de BTS : il faut savoir l'appliquer sans se tromper de signe.`],
+['h2','h',`Résous y' + 6y = 0`,`y(t) = k·e<sup>−6t</sup>, k ∈ ℝ`,``],
+['h3','h',`Résous 0,5·f' + f = 0`,`f(t) = k·e<sup>−2t</sup>, k ∈ ℝ`,`On divise par 0,5 : f' + 2f = 0. Constante de temps τ = 0,5 s.`],
+['h4','h',`Résous 5y' − y = 0. Que remarques-tu ?`,`y(t) = k·e<sup>t/5</sup> : la solution diverge`,`Coefficient de t positif : le système est instable.`],
+['h5','h',`Qu'est-ce qu'une équation différentielle ?`,`Une équation qui relie une fonction et ses dérivées. L'inconnue est une fonction.`,`L'ordre est la dérivée la plus élevée qui y figure.`],
+['h6','h',`Pourquoi faut-il une condition initiale ?`,`Il y a une infinité de solutions, une par valeur de k. La condition initiale en choisit une seule.`,`Elle décrit l'état de l'installation au moment de l'enclenchement.`],
+['p1','p',`Ensemble des solutions de a·y' + b·y = c(t) ?`,`y = y₀ + y<sub>p</sub>`,`Solutions de l'homogène + une solution particulière.`],
+['p2','p',`Solution particulière constante de 2y' − 5y = 10 ?`,`y<sub>p</sub> = −2`,`y' = 0 donc −5C = 10.`],
+['p3','p',`Solutions de y' − 2y = 4 ?`,`y(t) = k·e<sup>2t</sup> − 2, k ∈ ℝ`,`Homogène k·e<sup>2t</sup>, particulière −2C = 4 donc C = −2.`],
+['p4','p',`Sujet 2019 : y' + 0,05y = 2 et f(0) = 18. f(t) = ?`,`f(t) = −22e<sup>−0,05t</sup> + 40`,`y<sub>p</sub> = 40, puis k + 40 = 18. τ = 20 s : 40 °C atteints vers 100 s.`],
+['p5','p',`Second membre A·cos ωt ou A·sin ωt : quelle forme essayer ?`,`y<sub>p</sub> = P·cos ωt + Q·sin ωt`,`Toujours les deux termes, sinon l'identification est impossible.`],
+['p6','p',`Second membre polynôme de degré 1 : quelle forme essayer ?`,`y<sub>p</sub> = αt + β`,`Exemple : y' − 2y = 3t + 1 donne y<sub>p</sub> = −(3/2)t − 5/4.`],
+['p7','p',`Second membre A·e<sup>λt</sup> : quelle forme essayer ?`,`y<sub>p</sub> = B·e<sup>λt</sup>`,`Exemple : y' + y = 3e<sup>−2t</sup> donne y<sub>p</sub> = −3e<sup>−2t</sup>.`],
+['p8','p',`Comment vérifier qu'une fonction proposée est solution ?`,`On la dérive, on remplace dans l'équation et on constate l'égalité.`,`Exemple : g = 5t² dans y' − 2y donne 10t − 10t² = 10t(1 − t). ✔`],
+['t1','t',`Forme canonique d'une équation du 1er ordre ?`,`τ·y' + y = K, avec τ = a / b`,`Solutions : y = k·e<sup>−t/τ</sup> + K, régime transitoire + régime permanent.`],
+['t2','t',`Chemin parcouru à τ, 3τ et 5τ ?`,`63 %, 95 %, 99 %`,`On considère le régime permanent établi à 5τ.`],
+['t3','t',`Constante de temps d'un RL ? d'un RC ?`,`τ = L / R et τ = RC`,``],
+['t4','t',`Constante de temps d'un arbre en rotation ? d'un échauffement ?`,`τ = J / f et τ = R<sub>th</sub>·C<sub>th</sub>`,``],
+['t5','t',`Temps pour retomber à 1 % en régime libre ?`,`t = τ·ln 100 ≈ 4,6τ`,`D'où la règle pratique des 5τ.`],
+['t6','t',`Circuit RC : 10<sup>−3</sup>u' + u = 0. τ et temps à 1 % ?`,`τ = 1 ms, et 1 % atteint vers 4,6 ms`,`u' + 1000u = 0 donc u(t) = k·e<sup>−1000t</sup>.`],
+['t7','t',`Circuit RL : 0,2i' + 50i = 0. τ ?`,`τ = 0,2 / 50 = 4 ms`,`i(t) = k·e<sup>−250t</sup> ; 1 % atteint vers 18,4 ms.`],
+['t8','t',`Moteur : θ(t) = 105 − 85e<sup>−t/1800</sup>. Alarme à 90 °C : quand ?`,`t = 1800·ln(17/3) ≈ 3 122 s, environ 52 min`,`e<sup>−t/1800</sup> = 15/85 = 3/17.`],
+['s1','s',`Équation caractéristique de a·y'' + b·y' + c·y = 0 ?`,`a·r² + b·r + c = 0`,`On cherche y = e<sup>rt</sup> : y' devient r, y'' devient r².`],
+['s2','s',`Δ > 0 : solution générale ?`,`y = C₁e<sup>r₁t</sup> + C₂e<sup>r₂t</sup>`,`r₁,₂ = (−b ± √Δ) / 2a. Régime apériodique.`],
+['s3','s',`Δ = 0 : solution générale ?`,`y = (C₁t + C₂)e<sup>r₀t</sup>, avec r₀ = −b / 2a`,`Régime critique.`],
+['s4','s',`Δ < 0 : solution générale ?`,`y = e<sup>αt</sup>(C₁cos βt + C₂sin βt)`,`α = −b / 2a et β = √(−Δ) / 2a. Régime pseudo-périodique.`],
+['s5','s',`Combien de conditions initiales au second ordre ?`,`Deux : y(0) et y'(0)`,`Dérive la solution générale complète avant d'écrire y'(0).`],
+['s6','s',`Résous dans ℂ : r² + 200r + 10<sup>5</sup> = 0`,`r = −100 ± 300i`,`Δ = −360 000, α = −100, β = 600 / 2 = 300.`],
+['s7','s',`Résous f'' + 2f = 0`,`f(t) = C₁cos(√2·t) + C₂sin(√2·t)`,`α = 0 : aucun amortissement, c'est le circuit LC idéal.`],
+['s8','s',`Sujet 2015 : y'' − 2y' + y = −2, f(0) = 2, f'(0) = 1`,`f(x) = (−3x + 4)e<sup>x</sup> − 2`,`Racine double 1, y<sub>p</sub> = −2, puis C₂ = 4 et C₁ = −3.`],
+['s9','s',`y'' + y = sin t donne un terme −(t/2)·cos t. Que montre-t-il ?`,`La résonance : l'amplitude croît sans fin`,`On excite le circuit exactement à sa pulsation propre.`],
+['s10','s',`Quel régime revient le plus vite sans dépasser ?`,`Le régime critique (Δ = 0)`,``],
+['r1','r',`Relation tension-courant d'une bobine ? d'un condensateur ?`,`u<sub>L</sub> = L·di/dt et i<sub>C</sub> = C·du/dt`,``],
+['r2','r',`Équation de la charge q d'un RLC série ?`,`L·q'' + R·q' + q / C = E`,`Le courant est la dérivée de la charge : i = q'.`],
+['r3','r',`Résistance critique d'un RLC série ?`,`R<sub>c</sub> = 2·√(L/C)`,`R < R<sub>c</sub> : oscillations. R = R<sub>c</sub> : critique. R > R<sub>c</sub> : apériodique.`],
+['r4','r',`Pseudo-période d'un régime pseudo-périodique ?`,`T = 2π / β`,`Exercice 18 : β = 400 rad/s donc T ≈ 16 ms.`],
+['r5','r',`Exercice 18 : i(t) avec q(0) = 0 et i(0) = 0 ?`,`i(t) = 5e<sup>−200t</sup>·sin(400t)`,`q(t) = e<sup>−200t</sup>(−0,01cos 400t − 0,005sin 400t) + 0,01.`],
+['r6','r',`Bus continu, L = 0,5 H et C = 5 mF : quelle R pour 250 V au plus vite sans dépasser ?`,`R = R<sub>c</sub> = 20 Ω`,`h(t) = (−3 000t − 150)e<sup>−20t</sup> + 250.`],
+['r7','r',`Charge finale d'un condensateur alimenté sous E ?`,`q = C·E`,`Exercice 18 : 10<sup>−4</sup> × 100 = 0,01 C.`],
+['x1','x',`Sur quoi applique-t-on la condition initiale ?`,`Sur la solution générale complète (homogène + particulière)`,`Jamais sur l'homogène seule.`],
+['x2','x',`Qu'oublie-t-on souvent d'écrire après une solution générale ?`,`« k ∈ ℝ » (ou C₁, C₂ ∈ ℝ)`,`Sans ça, la réponse est incomplète.`],
+['x3','x',`Dans k·e<sup>−(b/a)t</sup>, quelles erreurs fréquentes ?`,`Inverser a et b, ou oublier le signe moins`,``],
+['x4','x',`Coefficient de t positif dans l'exponentielle : que conclure ?`,`La solution diverge : système instable`,`Un montage passif ne fait jamais ça.`],
+['x5','x',`Dérivée de t·e<sup>rt</sup> : combien de termes ?`,`Deux : e<sup>rt</sup> + r·t·e<sup>rt</sup>`,`C'est un produit.`],
+].map(([id,d,f,b,n])=>({id,d,f,b,n}));
+const lvlOf=id=>(SAVE.cards&&SAVE.cards[id])||0;
+const deckName=k=>(DECKS.find(x=>x[0]===k)||['',''])[1];
+let CS={deck:'all',queue:[],cur:null,flipped:false};
+const deckCards=()=>CARDS.filter(c=>CS.deck==='all'||c.d===CS.deck);
+function paintDecks(){$('#decks').innerHTML=DECKS.map(([k,n])=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${CS.deck===k}">${n}</button>`).join('')}
+function paintMastery(){const l=deckCards(),m=l.filter(c=>lvlOf(c.id)>=3).length,pts=l.reduce((a,c)=>a+lvlOf(c.id),0);
+  $('#mastBar').style.width=(l.length?pts/(3*l.length)*100:0)+'%';$('#mastTxt').textContent=`${m} maîtrisée${m>1?'s':''} sur ${l.length}`}
+function setFlip(v,instant){const f=$('#flip');if(instant){f.classList.add('instant');f.classList.toggle('flipped',v);void f.offsetWidth;f.classList.remove('instant')}else f.classList.toggle('flipped',v);
+  CS.flipped=v;$('#rateRow').hidden=!(v&&CS.cur);f.setAttribute('aria-label',v?'Réponse affichée':'Retourner la carte')}
+function buildQueue(){CS.queue=shuffle(deckCards()).sort((a,b)=>lvlOf(a.id)-lvlOf(b.id));nextCard()}
+function nextCard(){CS.cur=CS.queue.shift()||null;setFlip(false,true);paintMastery();
+  if(!CS.cur){$('#cTag').textContent='Paquet terminé';$('#cPips').innerHTML='';$('#cFront').innerHTML='Tu as fait le tour du paquet. Refais un tour : les cartes à revoir passent en premier.';$('#cHelp').hidden=true;$('#again2').hidden=false;$('#cardProg').textContent='';return}
+  const c=CS.cur,l=lvlOf(c.id);$('#again2').hidden=true;$('#cHelp').hidden=false;
+  $('#cTag').textContent=deckName(c.d);$('#cPips').innerHTML=[0,1,2].map(k=>`<span class="pip${k<l?' on':''}"></span>`).join('');$('#cPips').title=`Niveau ${l}/3`;
+  $('#cFront').innerHTML=c.f;$('#cBackQ').innerHTML=c.f;$('#cBack').innerHTML=c.b;$('#cNote').innerHTML=c.n;$('#cNote').hidden=!c.n;
+  const left=CS.queue.length+1;$('#cardProg').textContent=`${left} carte${left>1?'s':''} restante${left>1?'s':''}`}
+function rate(good){if(!CS.cur||!CS.flipped)return;const id=CS.cur.id;SAVE.cards[id]=good?Math.min(3,lvlOf(id)+1):0;persist();
+  if(!good)CS.queue.splice(Math.min(3,CS.queue.length),0,CS.cur);beep(good);nextCard();$('#flip').focus({preventScroll:true})}
+$('#decks').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;CS.deck=b.dataset.k;paintDecks();buildQueue()};
+$('#flip').onclick=()=>{if(CS.cur)setFlip(!CS.flipped)};
+$('#rateBad').onclick=()=>rate(false);$('#rateGood').onclick=()=>rate(true);
+$('#again2').onclick=buildQueue;
+let resetArm=0;$('#cardsReset').onclick=e=>{const b=e.currentTarget;if(!resetArm){resetArm=setTimeout(()=>{resetArm=0;b.textContent='Remettre les cartes à zéro'},3000);b.textContent='Confirmer la remise à zéro';return}
+  clearTimeout(resetArm);resetArm=0;SAVE.cards={};persist();b.textContent='Remettre les cartes à zéro';buildQueue()};
+$('#goCards').onclick=()=>{paintDecks();buildQueue();show('cards')};
+document.addEventListener('keydown',e=>{if($('#cards').hidden||e.target.tagName==='INPUT')return;
+  if((e.key===' '||e.key==='Enter')&&(e.target===$('#flip')||e.target===document.body)){e.preventDefault();if(CS.cur)setFlip(!CS.flipped)}
+  else if(e.key==='1'||e.key==='2')rate(e.key==='2')});
+
+/* ---------- Aide-mémoire ---------- */
+const MEMO=[
+['Dérivées',[['k·e<sup>λt</sup>','k·λ·e<sup>λt</sup>'],['cos(ωt + φ)','−ω·sin(ωt + φ)'],['sin(ωt + φ)','ω·cos(ωt + φ)'],['u·v',"u'v + uv'"],['u / v',"(u'v − uv') / v²"],['u<sup>n</sup>',"n·u'·u<sup>n−1</sup>"],['e<sup>u</sup>',"u'·e<sup>u</sup>"],['ln(u)',"u' / u"]]],
+["Lois de l'électrotechnique",[['Bobine','u<sub>L</sub> = L·di/dt'],['Condensateur','i<sub>C</sub> = C·du/dt'],['Charge','i = dq/dt'],['Arbre en rotation','J·dΩ/dt = C<sub>m</sub> − C<sub>r</sub> − f·Ω'],['Thermique','C<sub>th</sub>·dθ/dt = P − (θ − θ<sub>a</sub>) / R<sub>th</sub>']]],
+['Premier ordre',[["Solutions de a·y' + b·y = 0",'y = k·e<sup>−(b/a)t</sup>, k ∈ ℝ'],['Forme canonique',"τ·y' + y = K, avec τ = a / b"],['Solutions de la forme canonique','y = k·e<sup>−t/τ</sup> + K'],['Solution générale','y = y₀ + y<sub>p</sub>'],['Avec une condition initiale y(α) = β','une seule solution']]],
+['Constante de temps',[['Circuit RL','τ = L / R'],['Circuit RC','τ = RC'],['Arbre en rotation','τ = J / f'],['Échauffement','τ = R<sub>th</sub>·C<sub>th</sub>'],['Chemin parcouru à τ, 3τ, 5τ','63 %, 95 %, 99 %'],['Retour à 1 % en régime libre','t = τ·ln 100 ≈ 4,6τ']]],
+['Second ordre',[["Équation caractéristique de ay'' + by' + cy = 0",'ar² + br + c = 0 et Δ = b² − 4ac'],['Δ > 0, apériodique','C₁e<sup>r₁t</sup> + C₂e<sup>r₂t</sup> avec r = (−b ± √Δ) / 2a'],['Δ = 0, critique','(C₁t + C₂)e<sup>r₀t</sup> avec r₀ = −b / 2a'],['Δ < 0, pseudo-périodique','e<sup>αt</sup>(C₁cos βt + C₂sin βt) avec α = −b/2a et β = √(−Δ)/2a'],['Conditions initiales',"deux : y(0) et y'(0)"]]],
+['Solution particulière à essayer',[['Second membre constant','y<sub>p</sub> = C'],['Polynôme de degré n','polynôme de degré n'],['A·e<sup>λt</sup>','B·e<sup>λt</sup>'],['A·cos ωt ou A·sin ωt','P·cos ωt + Q·sin ωt']]],
+['Circuit RLC série',[['Équation de la charge',"L·q'' + R·q' + q / C = E"],['Résistance critique','R<sub>c</sub> = 2·√(L/C)'],['R < R<sub>c</sub>','pseudo-périodique : dépassement et oscillations'],['R = R<sub>c</sub>','critique : le plus rapide sans dépassement'],['R > R<sub>c</sub>','apériodique : lent, sans dépassement'],['Pseudo-période','T = 2π / β'],['Pulsation propre','ω₀ = 1 / √(LC)']]],
+];
+const MEMO_N=MEMO.reduce((a,[,r])=>a+r.length,0);
+function memoCount(){const b=$('#memoBody');$('#memoCount').textContent=b.classList.contains('masked')?`${b.querySelectorAll('.fml.shown').length} / ${MEMO_N} révélées`:`${MEMO_N} formules`}
+function paintMemo(){$('#memoBody').innerHTML=MEMO.map(([h,rows])=>`<section class="card msec"><h3>${h}</h3><div class="mlist">${rows.map(([l,f])=>`<div class="mrow"><span>${l}</span><button type="button" class="fml">${P(f)}</button></div>`).join('')}</div></section>`).join('');memoCount()}
+$('#memoBody').onclick=e=>{const b=e.target.closest('.fml');if(!b||!$('#memoBody').classList.contains('masked'))return;b.classList.toggle('shown');memoCount()};
+$('#hideF').onchange=e=>{const on=e.target.checked,b=$('#memoBody');b.classList.toggle('masked',on);b.querySelectorAll('.fml.shown').forEach(x=>x.classList.remove('shown'));$('#revealAll').hidden=!on;$('#memoHint').hidden=!on;memoCount()};
+$('#revealAll').onclick=()=>{$('#memoBody').querySelectorAll('.fml').forEach(x=>x.classList.add('shown'));memoCount()};
+$('#goMemo').onclick=()=>{paintMemo();show('memo')};
+const goHome=()=>{paintHomeView();show('home');paintHome()};
+$('#cardsBack').onclick=goHome;$('#memoBack').onclick=goHome;
+
+function paintTools(){const m=CARDS.filter(c=>lvlOf(c.id)>=3).length,n=SAVE.err.length;
+  $('#cardsNum').textContent=m;$('#cardsTot').textContent=CARDS.length;$('#memoNum').textContent=MEMO_N;$('#errNum').textContent=n;$('#goErr').disabled=!n;
+  $('#errInfo').textContent=n?'Rejoue les questions ratées. Une bonne réponse les retire de la liste.':'Vide pour l\'instant : chaque fusible grillé y envoie la question.'}
+document.body.dataset.view='home';
+paintHomeView();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redraw);
+</script>
+
+</body></html>
